@@ -1,0 +1,1951 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>library · 고3 학습 통합 대시보드</title>
+
+<!-- PWA -->
+<meta name="theme-color" content="#a395bc">
+<meta name="description" content="고3 학습 통합 대시보드 - D-day, 플래너, 모의고사, 오답노트">
+<link rel="manifest" href="manifest.webmanifest">
+
+<!-- iOS PWA -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="library">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png">
+
+<!-- Favicon -->
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=Noto+Serif+KR:wght@300;400;500;600;700&family=Nanum+Myeongjo:wght@400;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sidebar-w:200px;
+  --olive-deep:#5a6048;
+  --olive:#7a8268;
+  --olive-soft:#a8b095;
+  --olive-paper:#eef0e7;
+  --olive-mist:#f6f7f1;
+  --violet-deep:#7c6f95;
+  --violet:#a395bc;
+  --violet-soft:#c9bfd9;
+  --violet-paper:#f0ecf5;
+  --rose:#c7a8a8;
+  --navy-soft:#5b6478;
+  --ink:#2c2e28;
+  --ink-soft:#5a5d54;
+  --line:#d8d8cf;
+  --line-soft:#e8e8df;
+  --paper:#faf9f4;
+  --white:#ffffff;
+  --shadow:0 1px 2px rgba(60,60,40,.04), 0 4px 12px rgba(60,60,40,.04);
+  --shadow-soft:0 1px 0 rgba(60,60,40,.03);
+  --radius:6px;
+  --serif:'Cormorant Garamond','Noto Serif KR',serif;
+  --serif-ko:'Nanum Myeongjo','Noto Serif KR',serif;
+  --sans:'Inter','Noto Serif KR',sans-serif;
+  --mono:'JetBrains Mono',monospace;
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{font-family:var(--sans);background:var(--paper);color:var(--ink);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+
+/* ── LAYOUT ───────────────────────────── */
+.app{display:grid;grid-template-columns:var(--sidebar-w) 1fr;min-height:100vh;position:relative}
+
+/* ── RESIZER ─────────────────────────── */
+.resizer{
+  position:fixed;top:0;left:var(--sidebar-w);width:6px;height:100vh;
+  cursor:ew-resize;z-index:100;background:transparent;
+  transition:background .15s;
+}
+.resizer:hover,.resizer.dragging{background:var(--olive-soft)}
+.resizer::after{
+  content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:2px;height:32px;background:var(--line);border-radius:1px;
+}
+.resizer:hover::after,.resizer.dragging::after{background:var(--olive-deep)}
+body.resizing{cursor:ew-resize;user-select:none}
+body.resizing *{user-select:none}
+
+/* ── SIDEBAR ─────────────────────────── */
+.sidebar{
+  background:var(--olive-mist);
+  border-right:1px solid var(--line);
+  padding:28px 0;
+  position:sticky;top:0;height:100vh;overflow-y:auto;
+}
+.brand{padding:0 24px 24px;border-bottom:1px solid var(--line-soft);margin-bottom:20px}
+.brand-mark{font-family:var(--serif);font-size:24px;font-weight:600;color:var(--olive-deep);letter-spacing:.02em;line-height:1}
+.brand-mark em{font-style:italic;color:var(--violet-deep);font-weight:500}
+.brand-sub{font-family:var(--mono);font-size:9px;letter-spacing:.25em;color:var(--olive);margin-top:8px;text-transform:uppercase}
+.brand-date{font-family:var(--mono);font-size:10px;color:var(--ink-soft);margin-top:12px;letter-spacing:.05em}
+
+.nav-section{padding:0 16px;margin-bottom:18px}
+.nav-label{font-family:var(--mono);font-size:9px;letter-spacing:.22em;color:var(--olive);text-transform:uppercase;padding:0 8px 6px;font-weight:500}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:7px 10px;border-radius:4px;cursor:pointer;
+  font-size:13px;color:var(--ink-soft);font-weight:400;
+  transition:all .15s;letter-spacing:-.01em;
+}
+.nav-item:hover{background:var(--olive-paper);color:var(--ink)}
+.nav-item.active{background:var(--olive-deep);color:#fff;font-weight:500}
+.nav-item .ic{width:14px;height:14px;flex-shrink:0;opacity:.7}
+.nav-item.active .ic{opacity:1}
+
+/* ── MAIN ────────────────────────────── */
+.main{padding:36px 48px 60px;min-width:0}
+.page{display:none;animation:fade .3s ease}
+.page.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.page-header{
+  display:flex;justify-content:space-between;align-items:flex-end;
+  padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:32px;
+}
+.page-title-wrap{}
+.page-eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--olive);text-transform:uppercase;margin-bottom:6px}
+.page-title{font-family:var(--serif);font-size:36px;font-weight:500;letter-spacing:-.01em;color:var(--ink);line-height:1}
+.page-title em{font-style:italic;color:var(--violet-deep)}
+.page-meta{font-family:var(--mono);font-size:11px;color:var(--ink-soft);text-align:right;letter-spacing:.05em}
+
+/* ── CARDS ──────────────────────────── */
+.card{
+  background:var(--white);border:1px solid var(--line-soft);
+  border-radius:var(--radius);padding:24px;margin-bottom:20px;
+  box-shadow:var(--shadow-soft);
+}
+.card-title{
+  font-family:var(--serif-ko);font-size:16px;font-weight:700;color:var(--ink);
+  margin-bottom:4px;display:flex;align-items:center;gap:10px;
+}
+.card-title .badge{
+  font-family:var(--mono);font-size:9px;font-weight:500;
+  background:var(--olive-paper);color:var(--olive-deep);
+  padding:2px 8px;border-radius:3px;letter-spacing:.1em;
+}
+.card-sub{font-size:12px;color:var(--ink-soft);margin-bottom:18px;letter-spacing:-.01em}
+
+/* ── GRID ───────────────────────────── */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+@media(max-width:900px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}}
+
+/* ── FORM ──────────────────────────── */
+input,select,textarea,button{font-family:var(--sans);font-size:13px;color:var(--ink)}
+input[type=text],input[type=number],input[type=date],input[type=time],select,textarea{
+  width:100%;padding:8px 10px;border:1px solid var(--line);background:#fff;
+  border-radius:4px;transition:border .15s;
+}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--olive)}
+textarea{resize:vertical;min-height:60px;line-height:1.5}
+label{display:block;font-size:11px;letter-spacing:.05em;color:var(--ink-soft);margin-bottom:5px;text-transform:uppercase;font-weight:500}
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:8px 14px;border:none;border-radius:4px;cursor:pointer;
+  font-weight:500;font-size:12px;letter-spacing:.02em;transition:all .15s;
+}
+.btn-primary{background:var(--olive-deep);color:#fff}
+.btn-primary:hover{background:var(--ink)}
+.btn-violet{background:var(--violet-deep);color:#fff}
+.btn-violet:hover{background:var(--ink)}
+.btn-ghost{background:transparent;color:var(--olive-deep);border:1px solid var(--line)}
+.btn-ghost:hover{background:var(--olive-paper)}
+.btn-danger{background:transparent;color:#a85555;border:1px solid var(--line)}
+.btn-danger:hover{background:#fde}
+.btn-sm{padding:5px 10px;font-size:11px}
+
+/* ── DASHBOARD ─────────────────────── */
+.stat{
+  background:var(--white);border:1px solid var(--line-soft);
+  border-radius:var(--radius);padding:20px;
+}
+.stat-label{font-family:var(--mono);font-size:9px;letter-spacing:.2em;color:var(--olive);text-transform:uppercase;margin-bottom:8px}
+.stat-value{font-family:var(--serif);font-size:42px;font-weight:500;line-height:1;color:var(--ink);letter-spacing:-.02em}
+.stat-value em{font-style:italic;color:var(--violet-deep);font-size:28px}
+.stat-foot{font-size:11px;color:var(--ink-soft);margin-top:8px}
+.stat-violet{background:var(--violet-paper);border-color:var(--violet-soft)}
+.stat-violet .stat-label{color:var(--violet-deep)}
+.stat-olive{background:var(--olive-paper);border-color:var(--olive-soft)}
+
+/* ── LIST ───────────────────────────── */
+.list-item{
+  display:flex;align-items:center;gap:12px;padding:10px 0;
+  border-bottom:1px solid var(--line-soft);
+}
+.list-item:last-child{border-bottom:none}
+.checkbox{
+  width:16px;height:16px;border:1.5px solid var(--olive);border-radius:3px;
+  cursor:pointer;flex-shrink:0;transition:all .15s;position:relative;
+}
+.checkbox.checked{background:var(--olive-deep);border-color:var(--olive-deep)}
+.checkbox.checked::after{
+  content:'';position:absolute;left:4px;top:1px;width:5px;height:9px;
+  border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);
+}
+.list-text{flex:1;font-size:13px}
+.list-item.done .list-text{text-decoration:line-through;color:var(--ink-soft)}
+.list-meta{font-family:var(--mono);font-size:10px;color:var(--ink-soft);letter-spacing:.05em}
+.x-btn{cursor:pointer;color:var(--ink-soft);font-size:14px;padding:2px 6px;border-radius:3px}
+.x-btn:hover{background:#fde;color:#a85555}
+
+/* ── PROGRESS ──────────────────────── */
+.prog{height:6px;background:var(--olive-paper);border-radius:3px;overflow:hidden;margin:8px 0}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--olive),var(--olive-deep));border-radius:3px;transition:width .4s}
+.prog-violet .prog-fill{background:linear-gradient(90deg,var(--violet),var(--violet-deep))}
+
+/* ── TABS (inner) ─────────────────── */
+.subtabs{display:flex;gap:0;border-bottom:1px solid var(--line);margin-bottom:24px}
+.subtab{
+  padding:10px 18px;cursor:pointer;font-size:12px;color:var(--ink-soft);
+  border-bottom:2px solid transparent;margin-bottom:-1px;
+  letter-spacing:.02em;font-weight:500;
+}
+.subtab:hover{color:var(--ink)}
+.subtab.active{color:var(--olive-deep);border-bottom-color:var(--olive-deep)}
+.subpanel{display:none}
+.subpanel.active{display:block;animation:fade .25s ease}
+
+/* ── TABLE ─────────────────────────── */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{
+  text-align:left;padding:10px 8px;border-bottom:1.5px solid var(--olive);
+  font-family:var(--mono);font-size:10px;letter-spacing:.15em;
+  color:var(--olive-deep);text-transform:uppercase;font-weight:600;
+}
+td{padding:10px 8px;border-bottom:1px solid var(--line-soft)}
+tr:last-child td{border-bottom:none}
+td input,td select{padding:5px 8px;font-size:12px}
+
+/* ── DDAY ──────────────────────────── */
+.dday-item{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:14px 18px;background:var(--olive-mist);
+  border-radius:var(--radius);margin-bottom:8px;
+  border-left:3px solid var(--olive);
+}
+.dday-item.violet{border-left-color:var(--violet-deep);background:var(--violet-paper)}
+.dday-info{flex:1}
+.dday-name{font-weight:600;font-size:14px;margin-bottom:2px}
+.dday-date{font-family:var(--mono);font-size:11px;color:var(--ink-soft);letter-spacing:.05em}
+.dday-num{font-family:var(--serif);font-size:30px;font-weight:500;color:var(--olive-deep);letter-spacing:-.02em;line-height:1}
+.dday-num em{font-style:italic}
+.dday-item.violet .dday-num{color:var(--violet-deep)}
+
+/* ── TIMER ─────────────────────────── */
+.timer-display{
+  font-family:var(--serif);font-size:84px;font-weight:400;
+  text-align:center;color:var(--ink);letter-spacing:-.04em;line-height:1;
+  font-variant-numeric:tabular-nums;
+}
+.timer-state{
+  font-family:var(--mono);font-size:10px;letter-spacing:.3em;
+  text-align:center;color:var(--olive);margin:6px 0 18px;text-transform:uppercase;
+}
+.timer-controls{display:flex;justify-content:center;gap:8px}
+
+/* ── QUOTE/HEADER ────────────────── */
+.quote-block{
+  background:linear-gradient(135deg,var(--olive-mist) 0%,var(--violet-paper) 100%);
+  padding:28px 32px;border-radius:var(--radius);margin-bottom:24px;
+  border-left:3px solid var(--olive-deep);
+}
+.quote-text{font-family:var(--serif);font-size:20px;font-weight:400;font-style:italic;color:var(--ink);line-height:1.4;margin-bottom:6px}
+.quote-source{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--olive);text-transform:uppercase}
+
+/* ── TAGS ─────────────────────────── */
+.tag{
+  display:inline-block;padding:2px 8px;border-radius:3px;
+  font-family:var(--mono);font-size:9px;letter-spacing:.1em;font-weight:500;
+  margin-right:4px;text-transform:uppercase;
+}
+.tag-olive{background:var(--olive-paper);color:var(--olive-deep)}
+.tag-violet{background:var(--violet-paper);color:var(--violet-deep)}
+.tag-rose{background:#f5e8e8;color:#a85555}
+.tag-navy{background:#e3e6ec;color:var(--navy-soft)}
+
+/* ── SUBJECT COLORS ──────────────── */
+.s-kor{color:#7c6f95}
+.s-math{color:#5a6048}
+.s-eng{color:#a8704e}
+.s-soc{color:#5b6478}
+.s-sci{color:#6d8b6f}
+
+/* ── SCROLLBAR ───────────────────── */
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--olive)}
+
+/* ── EMPTY ───────────────────────── */
+.empty{
+  text-align:center;padding:40px 20px;color:var(--ink-soft);
+  font-family:var(--serif-ko);font-size:14px;font-style:italic;
+}
+
+/* ── DETAILS ─────────────────────── */
+details{margin-bottom:8px;border:1px solid var(--line-soft);border-radius:4px;background:#fff}
+summary{padding:10px 14px;cursor:pointer;font-weight:500;font-size:13px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+summary::after{content:'+';font-family:var(--serif);font-size:18px;color:var(--olive);transition:transform .15s}
+details[open] summary::after{content:'−'}
+.detail-body{padding:14px;border-top:1px solid var(--line-soft);background:var(--olive-mist)}
+
+/* ── HEATMAP/MOOD ────────────────── */
+.heat-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;max-width:240px}
+.heat-cell{aspect-ratio:1;background:var(--olive-paper);border-radius:2px}
+.heat-cell.l1{background:#d4dcc4}.heat-cell.l2{background:#a8b095}.heat-cell.l3{background:#7a8268}.heat-cell.l4{background:var(--olive-deep)}
+
+/* ── PRINT ───────────────────────── */
+@media print{
+  .sidebar,.resizer,.no-print,.btn,.x-btn,.timer-controls{display:none!important}
+  .app{grid-template-columns:1fr}
+  .main{padding:0;max-width:none}
+  .page{display:block!important;page-break-after:always}
+  .card{box-shadow:none;border:1px solid #bbb;break-inside:avoid;margin-bottom:14px}
+  body{background:#fff;color:#000;font-size:11px}
+  .page-title{font-size:24px}
+  .stat-value{font-size:28px}
+  .timer-display{font-size:36px}
+  details{break-inside:avoid}
+  details[open] .detail-body{display:block}
+  details summary::after{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="resizer" id="resizer" title="드래그로 사이드바 너비 조절"></div>
+  <!-- ━━━━━━ SIDEBAR ━━━━━━ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">li<em>brary</em></div>
+      <div class="brand-sub">고3 학습 통합 대시보드</div>
+      <div class="brand-date" id="todayDate"></div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Overview</div>
+      <div class="nav-item active" data-page="dashboard"><span class="ic">◐</span>대시보드</div>
+      <div class="nav-item" data-page="dday"><span class="ic">⌖</span>D-day</div>
+      <div class="nav-item" data-page="planner"><span class="ic">▦</span>스터디 플래너</div>
+      <div class="nav-item" data-page="todo"><span class="ic">☱</span>To-do</div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Tracking</div>
+      <div class="nav-item" data-page="timer"><span class="ic">⏱</span>공부 시간 타이머</div>
+      <div class="nav-item" data-page="mock"><span class="ic">▲</span>모의고사 기록</div>
+      <div class="nav-item" data-page="naesin"><span class="ic">◈</span>내신 성적</div>
+      <div class="nav-item" data-page="progress"><span class="ic">▤</span>과목별 진도</div>
+      <div class="nav-item" data-page="weak"><span class="ic">▽</span>약점 단원 차트</div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Math 수학</div>
+      <div class="nav-item" data-page="math-wrong"><span class="ic">✕</span>오답 노트</div>
+      <div class="nav-item" data-page="math-concept"><span class="ic">∮</span>개념·공식 노트</div>
+      <div class="nav-item" data-page="math-strategy"><span class="ic">→</span>풀이 전략</div>
+      <div class="nav-item" data-page="math-calc"><span class="ic">⊕</span>미적분 마스터</div>
+      <div class="nav-item" data-page="math-tools"><span class="ic">≡</span>수학 도구함</div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Other Subjects</div>
+      <div class="nav-item" data-page="materials"><span class="ic">⊞</span>소재바구니</div>
+      <div class="nav-item" data-page="performance"><span class="ic">◇</span>수행평가</div>
+      <div class="nav-item" data-page="logic"><span class="ic">⊗</span>논리 오류 정리</div>
+      <div class="nav-item" data-page="exam-strategy"><span class="ic">⊠</span>시험 전략</div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Review</div>
+      <div class="nav-item" data-page="ebbing"><span class="ic">◔</span>에빙하우스 복습</div>
+      <div class="nav-item" data-page="reflect"><span class="ic">○</span>주간 회고</div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">System</div>
+      <div class="nav-item no-print" id="installBtn" style="display:none;background:var(--violet-paper);color:var(--violet-deep)" onclick="installApp()"><span class="ic">⬇</span>홈 화면에 추가</div>
+      <div class="nav-item no-print" data-action="print"><span class="ic">⎙</span>PDF · 프린트</div>
+      <div class="nav-item no-print" data-action="export"><span class="ic">↓</span>데이터 내보내기</div>
+      <div class="nav-item no-print" data-action="import"><span class="ic">↑</span>데이터 불러오기</div>
+    </div>
+  </aside>
+
+  <!-- ━━━━━━ MAIN ━━━━━━ -->
+  <main class="main">
+
+    <!-- ══ DASHBOARD ══ -->
+    <section class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div class="page-title-wrap">
+          <div class="page-eyebrow">Overview · 2026</div>
+          <h1 class="page-title">오늘의 <em>대시보드</em></h1>
+        </div>
+        <div class="page-meta" id="dashTime"></div>
+      </div>
+
+      <div class="quote-block">
+        <div class="quote-text" id="quoteText">"매일의 작은 노력이 결국 큰 결과를 만든다."</div>
+        <div class="quote-source">— Daily Motivation</div>
+      </div>
+
+      <div class="grid-4">
+        <div class="stat stat-violet">
+          <div class="stat-label">수능 D-day</div>
+          <div class="stat-value" id="sunungDday">—</div>
+          <div class="stat-foot" id="sunungDate">2026.11.19</div>
+        </div>
+        <div class="stat stat-olive">
+          <div class="stat-label">오늘 공부시간</div>
+          <div class="stat-value"><span id="todayStudyTime">0</span><em>h</em></div>
+          <div class="stat-foot">목표 8시간</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">완료 To-do</div>
+          <div class="stat-value"><span id="todoDone">0</span><em>/<span id="todoTotal">0</span></em></div>
+          <div class="stat-foot">오늘 할 일</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">최근 모의고사</div>
+          <div class="stat-value"><em id="lastMockGrade">—</em></div>
+          <div class="stat-foot" id="lastMockInfo">기록 없음</div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:20px">
+        <div class="card">
+          <div class="card-title">오늘의 To-do <span class="badge">Today</span></div>
+          <div id="dashTodo"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">과목별 진도율 <span class="badge">Progress</span></div>
+          <div id="dashProgress"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ D-DAY ══ -->
+    <section class="page" id="page-dday">
+      <div class="page-header">
+        <div class="page-title-wrap">
+          <div class="page-eyebrow">Countdown</div>
+          <h1 class="page-title">D-day <em>일정</em></h1>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">새 D-day 추가</div>
+        <div style="display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end">
+          <div><label>일정 이름</label><input type="text" id="ddayName" placeholder="예: 6월 모의평가"></div>
+          <div><label>날짜</label><input type="date" id="ddayDate"></div>
+          <div><label>분류</label><select id="ddayType"><option value="olive">시험</option><option value="violet">중요일정</option></select></div>
+          <button class="btn btn-primary" onclick="addDday()">추가</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">D-day 목록</div>
+        <div id="ddayList"></div>
+      </div>
+    </section>
+
+    <!-- ══ PLANNER ══ -->
+    <section class="page" id="page-planner">
+      <div class="page-header">
+        <div class="page-title-wrap">
+          <div class="page-eyebrow">Weekly</div>
+          <h1 class="page-title">스터디 <em>플래너</em></h1>
+        </div>
+        <div class="page-meta" id="weekRange"></div>
+      </div>
+
+      <div class="subtabs">
+        <div class="subtab active" data-sub="planner-week">주간 계획</div>
+        <div class="subtab" data-sub="planner-track">계획 vs 실행</div>
+      </div>
+
+      <div class="subpanel active" id="sub-planner-week">
+        <div class="card">
+          <div class="card-title">이번 주 학습 계획</div>
+          <table id="plannerTable">
+            <thead><tr><th>요일</th><th>국어</th><th>수학</th><th>영어</th><th>탐구1</th><th>탐구2</th></tr></thead>
+            <tbody id="plannerBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="subpanel" id="sub-planner-track">
+        <div class="card">
+          <div class="card-title">계획 시간 vs 실제 공부 시간</div>
+          <div class="card-sub">목표 대비 실행률 추적</div>
+          <table>
+            <thead><tr><th>과목</th><th>계획(h)</th><th>실제(h)</th><th>달성률</th></tr></thead>
+            <tbody id="trackBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ TODO ══ -->
+    <section class="page" id="page-todo">
+      <div class="page-header">
+        <div class="page-title-wrap">
+          <div class="page-eyebrow">Task</div>
+          <h1 class="page-title">To-do <em>List</em></h1>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;gap:10px;align-items:end">
+          <div style="flex:1"><label>할 일</label><input type="text" id="todoInput" placeholder="예: 수학 기출 30문제" onkeydown="if(event.key==='Enter')addTodo()"></div>
+          <div><label>과목</label><select id="todoSubject"><option>국어</option><option>수학</option><option>영어</option><option>탐구1</option><option>탐구2</option><option>기타</option></select></div>
+          <div><label>우선도</label><select id="todoPriority"><option value="high">상</option><option value="mid" selected>중</option><option value="low">하</option></select></div>
+          <button class="btn btn-primary" onclick="addTodo()">추가</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">오늘의 할 일</div>
+        <div id="todoList"></div>
+      </div>
+    </section>
+
+    <!-- ══ TIMER ══ -->
+    <section class="page" id="page-timer">
+      <div class="page-header">
+        <div class="page-title-wrap">
+          <div class="page-eyebrow">Focus</div>
+          <h1 class="page-title">공부 시간 <em>타이머</em></h1>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-sub" style="margin-bottom:24px">과목 선택 후 시작 · 누적 시간은 자동 기록</div>
+        <div style="display:flex;justify-content:center;gap:8px;margin-bottom:18px">
+          <select id="timerSubject" style="width:200px"><option>국어</option><option>수학</option><option>영어</option><option>탐구1</option><option>탐구2</option></select>
+          <select id="timerMode" style="width:160px" onchange="setTimerMode()">
+            <option value="stopwatch">스톱워치</option>
+            <option value="pomodoro">포모도로 25+5</option>
+          </select>
+        </div>
+        <div class="timer-display" id="timerDisplay">00:00:00</div>
+        <div class="timer-state" id="timerState">정지됨</div>
+        <div class="timer-controls">
+          <button class="btn btn-primary" onclick="startTimer()">시작</button>
+          <button class="btn btn-ghost" onclick="pauseTimer()">정지</button>
+          <button class="btn btn-violet" onclick="recordTimer()">기록</button>
+          <button class="btn btn-ghost" onclick="resetTimer()">리셋</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">오늘 누적 시간</div>
+          <div id="todayTimerStats"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">주간 그래프</div>
+          <div id="weeklyChart" style="display:flex;align-items:flex-end;gap:8px;height:120px;padding:10px 0;border-bottom:1px solid var(--line)"></div>
+          <div id="weeklyLabels" style="display:flex;gap:8px;margin-top:4px;font-family:var(--mono);font-size:9px;color:var(--ink-soft);letter-spacing:.1em"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ MOCK ══ -->
+    <section class="page" id="page-mock">
+      <div class="page-header">
+        <div class="page-title-wrap">
+          <div class="page-eyebrow">Analysis</div>
+          <h1 class="page-title">모의고사 <em>기록·분석</em></h1>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">새 모의고사 기록</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr 1fr 1fr auto;gap:8px;align-items:end">
+          <div><label>날짜</label><input type="date" id="mockDate"></div>
+          <div><label>회차</label><input type="text" id="mockName" placeholder="6월 평가원"></div>
+          <div><label>국어</label><input type="number" id="mockKor" placeholder="원점수"></div>
+          <div><label>수학</label><input type="number" id="mockMath" placeholder="원점수"></div>
+          <div><label>영어</label><input type="number" id="mockEng" placeholder="원점수"></div>
+          <div><label>탐구1</label><input type="number" id="mockSoc"></div>
+          <div><label>탐구2</label><input type="number" id="mockSci"></div>
+          <button class="btn btn-primary" onclick="addMock()">기록</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">기록 히스토리</div>
+        <table>
+          <thead><tr><th>날짜</th><th>회차</th><th>국어</th><th>수학</th><th>영어</th><th>탐구1</th><th>탐구2</th><th>총점</th><th></th></tr></thead>
+          <tbody id="mockBody"></tbody>
+        </table>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">성적 추이 (총점)</div>
+          <div id="mockChart" style="display:flex;align-items:flex-end;gap:6px;height:120px;border-bottom:1px solid var(--line);padding-bottom:4px"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">목표 vs 현재</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px">
+            <div><label>국어 목표</label><input type="number" id="goalKor" oninput="saveGoal()"></div>
+            <div><label>수학 목표</label><input type="number" id="goalMath" oninput="saveGoal()"></div>
+            <div><label>영어 목표</label><input type="number" id="goalEng" oninput="saveGoal()"></div>
+          </div>
+          <div id="goalCompare"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ NAESIN ══ -->
+    <section class="page" id="page-naesin">
+      <div class="page-header">
+        <div class="page-title-wrap">
+          <div class="page-eyebrow">School Exam</div>
+          <h1 class="page-title">내신 <em>성적 기록</em></h1>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">새 시험 기록</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr auto;gap:10px;align-items:end">
+          <div><label>학기</label><select id="naesinTerm"><option>1학년 1학기</option><option>1학년 2학기</option><option>2학년 1학기</option><option>2학년 2학기</option><option>3학년 1학기</option><option>3학년 2학기</option></select></div>
+          <div><label>시험</label><select id="naesinExam"><option>중간</option><option>기말</option></select></div>
+          <div><label>과목</label><input type="text" id="naesinSubj" placeholder="국어"></div>
+          <div><label>점수</label><input type="number" id="naesinScore"></div>
+          <div><label>등급</label><input type="number" id="naesinGrade" min="1" max="9"></div>
+          <button class="btn btn-primary" onclick="addNaesin()">추가</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">내신 기록 전체</div>
+        <table>
+          <thead><tr><th>학기</th><th>시험</th><th>과목</th><th>점수</th><th>등급</th><th></th></tr></thead>
+          <tbody id="naesinBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ══ PROGRESS ══ -->
+    <section class="page" id="page-progress">
+      <div class="page-header">
+        <div class="page-title-wrap">
+          <div class="page-eyebrow">Curriculum</div>
+          <h1 class="page-title">과목별 <em>진도</em></h1>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">진도 추가</div>
+        <div style="display:grid;grid-template-columns:1fr 2fr 1fr 1fr auto;gap:10px;align-items:end">
+          <div><label>과목</label><select id="progSubj"><option>국어</option><option>수학</option><option>영어</option><option>탐구1</option><option>탐구2</option></select></div>
+          <div><label>단원·교재명</label><input type="text" id="progName" placeholder="예: 수학Ⅰ 지수로그"></div>
+          <div><label>전체 분량</label><input type="number" id="progTotal" placeholder="100"></div>
+          <div><label>진행</label><input type="number" id="progDone" placeholder="50"></div>
+          <button class="btn btn-primary" onclick="addProgress()">추가</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">진도 현황</div>
+        <div id="progressList"></div>
+      </div>
+    </section>
+
+    <!-- ══ WEAK ══ -->
+    <section class="page" id="page-weak">
+      <div class="page-header">
+        <div class="page-title-wrap">
+          <div class="page-eyebrow">Diagnosis</div>
+          <h1 class="page-title">약점 단원 <em>차트</em></h1>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">단원 추가</div>
+        <div style="display:grid;grid-template-columns:1fr 2fr 1fr 1fr auto;gap:10px;align-items:end">
+          <div><label>과목</label><select id="weakSubj"><option>국어</option><option>수학</option><option>영어</option><option>탐구1</option><option>탐구2</option></select></div>
+          <div><label>세부 단원</label><input type="text" id="weakName" placeholder="예: 미적분 - 치환적분"></div>
+          <div><label>정답률 (%)</label><input type="number" id="weakRate" min="0" max="100"></div>
+          <div><label>중요도</label><select id="weakImp"><option value="high">상</option><option value="mid" selected>중</option><option value="low">하</option></select></div>
+          <button class="btn btn-primary" onclick="addWeak()">추가</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">약점 단원 (낮은 정답률 순)</div>
+        <div id="weakList"></div>
+      </div>
+    </section>
+
+    <!-- ══ MATH WRONG ══ -->
+    <section class="page" id="page-math-wrong">
+      <div class="page-header">
+        <div class="page-title-wrap">
+          <div class="page-eyebrow">Math · Mistake Bank</div>
+          <h1 class="page-title">수학 <em>오답노트</em> · 발상 정리</h1>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">오답 추가</div>
+        <div class="grid-2">
+          <div><label>출처·문제번호</label><input type="text" id="mwSource" placeholder="2025 9월 30번"></div>
+          <div><label>단원</label><input type="text" id="mwUnit" placeholder="미적분 - 정적분"></div>
+        </div>
+        <div style="margin-top:10px"><label>문제 요약</label><textarea id="mwProblem" placeholder="문제 핵심 내용"></textarea></div>
+        <div style="margin-top:10px"><label>틀린 이유 · 실수 유형</label>
+          <select id="mwType" style="width:300px;margin-bottom:6px">
+            <option>개념 부족</option><option>계산 실수</option><option>조건 누락</option>
+            <option>발상 부족</option><option>시간 부족</option><option>실수형 오류</option>
+          </select>
+        </div>
+        <div style="margin-top:10px"><label>핵심 발상 · 풀이 방법</label><textarea id="mwIdea" placeholder="이 문제의 핵심 아이디어"></textarea></div>
+        <div style="margin-top:10px"><label>킬러 여부</label>
+          <label style="display:inline;font-size:13px;text-transform:none;letter-spacing:0">
+            <input type="checkbox" id="mwKiller" style="width:auto;margin-right:5px"> 킬러 문제로 분류
+          </label>
+        </div>
+        <button class="btn btn-primary" style="margin-top:14px" onclick="addMathWrong()">저장</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">오답 모음 <span class="badge" id="mwCount">0</span></div>
+        <div id="mwList"></div>
+      </div>
+    </section>
+
+    <!-- ══ MATH CONCEPT ══ -->
+    <section class="page" id="page-math-concept">
+      <div class="page-header">
+        <div class="page-title-wrap">
+          <div class="page-eyebrow">Math · Concept Library</div>
+          <h1 class="page-title">수학 <em>개념·공식</em> 노트</h1>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">개념·공식 추가</div>
+        <div class="grid-2">
+          <div><label>이름</label><input type="text" id="mcName" placeholder="예: 평균값 정리"></div>
+          <div><label>단원</label><input type="text" id="mcUnit" placeholder="미적분"></div>
+        </div>
+        <div style="margin-top:10px"><label>설명 · 정의</label><textarea id="mcDesc" placeholder="개념의 핵심 의미"></textarea></div>
+        <div style="margin-top:10px"><label>적용 조건</label><textarea id="mcCond" placeholder="언제 쓰는지, 전제 조건"></textarea></div>
+        <div style="margin-top:10px"><label>예시·증명·유도</label><textarea id="mcExample" placeholder="대표 예제 또는 증명 단계"></textarea></div>
+        <button class="btn btn-primary" style="margin-top:14px" onclick="addMathConcept()">저장</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">개념 라이브러리</div>
+        <div id="mcList"></div>
+      </div>
+    </section>
+
+    <!-- ══ MATH STRATEGY ══ -->
+    <section class="page" id="page-math-strategy">
+      <div class="page-header">
+        <div class="page-title-wrap">
+          <div class="page-eyebrow">Math · Problem-Solving</div>
+          <h1 class="page-title">수학 <em>풀이 전략</em></h1>
+        </div>
+      </div>
+
+      <div class="subtabs">
+        <div class="subtab active" data-sub="ms-strategy">유형별 접근법</div>
+        <div class="subtab" data-sub="ms-condition">조건 해석법</div>
+        <div class="subtab" data-sub="ms-fast">시간단축 테크닉</div>
+      </div>
+
+      <div class="subpanel active" id="sub-ms-strategy">
+        <div class="card">
+          <div class="card-title">새 전략 추가</div>
+          <div class="grid-2">
+            <div><label>문제 유형</label><input type="text" id="msType" placeholder="예: 정적분으로 정의된 함수"></div>
+            <div><label>출제 빈도</label><select id="msFreq"><option>매우 자주</option><option>자주</option><option>가끔</option></select></div>
+          </div>
+          <div style="margin-top:10px"><label>핵심 접근법</label><textarea id="msApproach" placeholder="이 유형은 ~로 접근"></textarea></div>
+          <div style="margin-top:10px"><label>주의할 점</label><textarea id="msWarning" placeholder="자주 하는 실수"></textarea></div>
+          <button class="btn btn-primary" style="margin-top:14px" onclick="addStrategy()">저장</button>
+        </div>
+        <div class="card">
+          <div class="card-title">유형별 전략 모음</div>
+          <div id="msList"></div>
+        </div>
+      </div>
+
+      <div class="subpanel" id="sub-ms-condition">
+        <div class="card">
+          <div class="card-title">조건 해석 메모 추가</div>
+          <div><label>조건 문구</label><input type="text" id="mcondText" placeholder='예: "모든 x에 대하여 ~"'></div>
+          <div style="margin-top:10px"><label>의미·해석</label><textarea id="mcondMean" placeholder="이 조건이 의미하는 것"></textarea></div>
+          <div style="margin-top:10px"><label>적용 범위·변환</label><textarea id="mcondRange" placeholder="실수 조건 적용 시 범위"></textarea></div>
+          <button class="btn btn-primary" style="margin-top:14px" onclick="addCondition()">저장</button>
+        </div>
+        <div class="card">
+          <div class="card-title">조건 해석 라이브러리</div>
+          <div id="mcondList"></div>
+        </div>
+      </div>
+
+      <div class="subpanel" id="sub-ms-fast">
+        <div class="card">
+          <div class="card-title">시간단축 테크닉</div>
+          <div><label>테크닉 이름</label><input type="text" id="mfastName" placeholder="예: 도형 보조선 그리기"></div>
+          <div style="margin-top:10px"><label>적용 상황·방법</label><textarea id="mfastHow" placeholder="언제·어떻게 쓰는지"></textarea></div>
+          <button class="btn btn-primary" style="margin-top:14px" onclick="addFastTech()">저장</button>
+        </div>
+        <div class="card">
+          <div class="card-title">테크닉 모음</div>
+          <div id="mfastList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ MATH CALCULUS ══ -->
+    <section class="page" id="page-math-calc">
+      <div class="page-header">
+        <div class="page-title-wrap">
+          <div class="page-eyebrow">Math · Calculus Master</div>
+          <h1 class="page-title">미적분 <em>마스터</em></h1>
+        </div>
+      </div>
+
+      <div class="subtabs">
+        <div class="subtab active" data-sub="calc-limit">극한</div>
+        <div class="subtab" data-sub="calc-diff">미분</div>
+        <div class="subtab" data-sub="calc-int">적분</div>
+        <div class="subtab" data-sub="calc-graph">그래프 개형</div>
+        <div class="subtab" data-sub="calc-theorem">평균값·사이값</div>
+      </div>
+
+      <div class="subpanel active" id="sub-calc-limit">
+        <div class="card">
+          <div class="card-title">극한 계산 테크닉 <span class="badge">부정형 · 삼각함수</span></div>
+          <details><summary>0/0 부정형 처리법</summary><div class="detail-body">인수분해 · 유리화 · 치환 등으로 약분 가능한 형태로 변형. 미분가능 함수의 경우 도함수 정의로 환원.</div></details>
+          <details><summary>∞/∞ 부정형</summary><div class="detail-body">최고차항으로 분모·분자 나누기. 다항함수는 최고차항 계수만 비교.</div></details>
+          <details><summary>∞−∞ 부정형</summary><div class="detail-body">유리화하여 0/0 또는 ∞/∞ 형태로 전환.</div></details>
+          <details><summary>삼각함수 극한 공식</summary><div class="detail-body">lim(x→0) sinx/x = 1, lim(x→0) tanx/x = 1, lim(x→0) (1-cosx)/x² = 1/2.</div></details>
+          <details><summary>지수·로그 극한</summary><div class="detail-body">lim(x→0) (eˣ-1)/x = 1, lim(x→0) ln(1+x)/x = 1, lim(x→∞)(1+1/x)ˣ = e.</div></details>
+          <div style="margin-top:14px"><label>나만의 극한 메모 추가</label><textarea id="calcLimitNote" placeholder="새 메모"></textarea><button class="btn btn-violet btn-sm" style="margin-top:6px" onclick="addCalcNote('limit')">저장</button></div>
+          <div id="calcLimitList" style="margin-top:14px"></div>
+        </div>
+      </div>
+
+      <div class="subpanel" id="sub-calc-diff">
+        <div class="card">
+          <div class="card-title">도함수 활용 노트 <span class="badge">접선·법선·증감</span></div>
+          <details><summary>접선의 방정식</summary><div class="detail-body">점 (a, f(a))에서 접선: y = f'(a)(x−a) + f(a).</div></details>
+          <details><summary>법선의 방정식</summary><div class="detail-body">접선과 수직이므로 기울기는 −1/f'(a). y = −(1/f'(a))(x−a) + f(a).</div></details>
+          <details><summary>증가·감소 판정</summary><div class="detail-body">f'(x) ≥ 0이면 증가, f'(x) ≤ 0이면 감소. 부호 변화로 극값 판정.</div></details>
+          <details><summary>미분가능성 판별</summary><div class="detail-body">좌·우 미분계수가 일치해야 함. 절댓값·합성함수에서 자주 출제.</div></details>
+          <details><summary>합성함수 미분법 (연쇄법칙)</summary><div class="detail-body">d/dx[f(g(x))] = f'(g(x))·g'(x). 외부 함수 미분 × 내부 함수 미분.</div></details>
+          <details><summary>매개변수 미분법</summary><div class="detail-body">x=f(t), y=g(t)일 때 dy/dx = (dy/dt)/(dx/dt).</div></details>
+          <details><summary>음함수 미분법</summary><div class="detail-body">양변을 x로 미분하되 y가 등장하면 dy/dx를 곱해줌. 이후 dy/dx에 대해 정리.</div></details>
+          <details><summary>이차도함수와 변곡점</summary><div class="detail-body">f''(x)의 부호가 바뀌는 점이 변곡점. f''(x) > 0이면 아래로 볼록, < 0이면 위로 볼록.</div></details>
+          <div style="margin-top:14px"><label>나만의 미분 메모 추가</label><textarea id="calcDiffNote"></textarea><button class="btn btn-violet btn-sm" style="margin-top:6px" onclick="addCalcNote('diff')">저장</button></div>
+          <div id="calcDiffList" style="margin-top:14px"></div>
+        </div>
+      </div>
+
+      <div class="subpanel" id="sub-calc-int">
+        <div class="card">
+          <div class="card-title">적분 테크닉 <span class="badge">치환·부분</span></div>
+          <details><summary>치환적분 적용 조건</summary><div class="detail-body">f(g(x))·g'(x) 형태일 때 u = g(x)로 치환. 적분 구간도 함께 변환.</div></details>
+          <details><summary>부분적분 적용 조건</summary><div class="detail-body">∫u dv = uv − ∫v du. 로다삼지 (로그·다항·삼각·지수) 순서로 u 선택.</div></details>
+          <details><summary>구적분의 도형적 의미</summary><div class="detail-body">정적분은 곡선과 x축 사이의 부호 있는 넓이. 회전체 부피는 ∫π[f(x)]²dx (원판법).</div></details>
+          <details><summary>대표 적분 공식</summary><div class="detail-body">∫xⁿdx = xⁿ⁺¹/(n+1), ∫eˣdx = eˣ, ∫(1/x)dx = ln|x|, ∫sinx dx = −cosx.</div></details>
+          <details><summary>정적분으로 정의된 함수</summary><div class="detail-body">F(x) = ∫f(t)dt 형태. F'(x)를 구하거나 F(x)의 성질로 미정계수 결정. 수능 빈출 유형.</div></details>
+          <div style="margin-top:14px"><label>나만의 적분 메모 추가</label><textarea id="calcIntNote"></textarea><button class="btn btn-violet btn-sm" style="margin-top:6px" onclick="addCalcNote('int')">저장</button></div>
+          <div id="calcIntList" style="margin-top:14px"></div>
+        </div>
+      </div>
+
+      <div class="subpanel" id="sub-calc-graph">
+        <div class="card">
+          <div class="card-title">다항함수 그래프 개형 제구</div>
+          <details><summary>극값·변곡점으로 그래프 그리기 4단계</summary><div class="detail-body">① 정의역 확인 ② f'(x)=0 → 극값 후보 ③ f''(x)로 변곡점 ④ x→±∞ 거동 확인.</div></details>
+          <details><summary>도함수 그래프로 원함수 추론</summary><div class="detail-body">f'(x) 부호 → 증감, f'(x) 극값 → f의 변곡점, f'(x)=0 → f의 극값 후보.</div></details>
+          <details><summary>교점·교선 해석</summary><div class="detail-body">두 함수의 교점은 f(x)=g(x). 접하는 경우 함수값·미분계수 모두 일치 (이중근 조건).</div></details>
+          <details><summary>함수의 불연속점·극값 조건</summary><div class="detail-body">불연속: 좌극한 ≠ 우극한 또는 함수값과 불일치. 극값 존재: f'(x) 부호 변화 필요.</div></details>
+          <div style="margin-top:14px"><label>나만의 그래프 메모</label><textarea id="calcGraphNote"></textarea><button class="btn btn-violet btn-sm" style="margin-top:6px" onclick="addCalcNote('graph')">저장</button></div>
+          <div id="calcGraphList" style="margin-top:14px"></div>
+        </div>
+      </div>
+
+      <div class="subpanel" id="sub-calc-theorem">
+        <div class="card">
+          <div class="card-title">평균값 정리·사이값 정리</div>
+          <details><summary>평균값 정리 (MVT)</summary><div class="detail-body">f가 [a,b]에서 연속, (a,b)에서 미분가능이면 f'(c) = (f(b)−f(a))/(b−a)인 c가 존재. 접선이 할선과 평행한 점의 존재성.</div></details>
+          <details><summary>사이값 정리 (IVT)</summary><div class="detail-body">f가 [a,b]에서 연속이고 f(a)≠f(b)이면 그 사이 모든 값에 대해 f(c)=k인 c 존재. 방정식의 실근 존재 증명에 자주 사용.</div></details>
+          <details><summary>롤의 정리</summary><div class="detail-body">평균값 정리의 특수 경우. f(a)=f(b)이면 f'(c)=0인 c 존재.</div></details>
+          <details><summary>활용 예시</summary><div class="detail-body">사이값 → 방정식 실근의 존재, 평균값 → 부등식 증명·평균변화율 계산에 사용.</div></details>
+          <div style="margin-top:14px"><label>나만의 정리 메모</label><textarea id="calcThmNote"></textarea><button class="btn btn-violet btn-sm" style="margin-top:6px" onclick="addCalcNote('thm')">저장</button></div>
+          <div id="calcThmList" style="margin-top:14px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ MATH TOOLS ══ -->
+    <section class="page" id="page-math-tools">
+      <div class="page-header">
+        <div class="page-title-wrap">
+          <div class="page-eyebrow">Math · Reference Library</div>
+          <h1 class="page-title">수학 <em>도구함</em></h1>
+        </div>
+      </div>
+
+      <div class="subtabs">
+        <div class="subtab active" data-sub="t-graph">함수 그래프 변환</div>
+        <div class="subtab" data-sub="t-trig">삼각함수 표</div>
+        <div class="subtab" data-sub="t-prob">확률·통계 치트시트</div>
+        <div class="subtab" data-sub="t-conic">이차곡선 특수점</div>
+        <div class="subtab" data-sub="t-seq">수열 귀납법</div>
+      </div>
+
+      <div class="subpanel active" id="sub-t-graph">
+        <div class="card">
+          <div class="card-title">함수 그래프 변환 정리</div>
+          <table>
+            <thead><tr><th>변환</th><th>식</th><th>의미</th></tr></thead>
+            <tbody>
+              <tr><td>x축 평행이동</td><td>y = f(x−a)</td><td>오른쪽으로 a만큼 이동</td></tr>
+              <tr><td>y축 평행이동</td><td>y = f(x) + b</td><td>위로 b만큼 이동</td></tr>
+              <tr><td>x축 대칭</td><td>y = −f(x)</td><td>x축에 대해 뒤집기</td></tr>
+              <tr><td>y축 대칭</td><td>y = f(−x)</td><td>y축에 대해 뒤집기</td></tr>
+              <tr><td>원점 대칭</td><td>y = −f(−x)</td><td>원점 기준 회전</td></tr>
+              <tr><td>x축 확대·축소</td><td>y = f(kx)</td><td>x방향 1/k배</td></tr>
+              <tr><td>y축 확대·축소</td><td>y = kf(x)</td><td>y방향 k배</td></tr>
+              <tr><td>절댓값 (y)</td><td>y = |f(x)|</td><td>x축 아래 부분을 위로 접음</td></tr>
+              <tr><td>절댓값 (x)</td><td>y = f(|x|)</td><td>y축 기준 좌우 대칭 (오른쪽 복사)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="subpanel" id="sub-t-trig">
+        <div class="card">
+          <div class="card-title">삼각함수 고정값·변형 표</div>
+          <table>
+            <thead><tr><th>각</th><th>sin</th><th>cos</th><th>tan</th></tr></thead>
+            <tbody>
+              <tr><td>0</td><td>0</td><td>1</td><td>0</td></tr>
+              <tr><td>π/6</td><td>1/2</td><td>√3/2</td><td>√3/3</td></tr>
+              <tr><td>π/4</td><td>√2/2</td><td>√2/2</td><td>1</td></tr>
+              <tr><td>π/3</td><td>√3/2</td><td>1/2</td><td>√3</td></tr>
+              <tr><td>π/2</td><td>1</td><td>0</td><td>정의 안 됨</td></tr>
+              <tr><td>π</td><td>0</td><td>−1</td><td>0</td></tr>
+            </tbody>
+          </table>
+          <div style="margin-top:18px">
+            <strong style="font-family:var(--serif-ko);font-size:13px">주요 항등식</strong>
+            <div style="margin-top:8px;font-family:var(--mono);font-size:12px;line-height:2;color:var(--ink-soft)">
+              sin²x + cos²x = 1 · tan x = sin x / cos x<br>
+              sin(2x) = 2 sin x cos x<br>
+              cos(2x) = cos²x − sin²x = 1 − 2sin²x = 2cos²x − 1<br>
+              sin(A±B) = sinA cosB ± cosA sinB<br>
+              cos(A±B) = cosA cosB ∓ sinA sinB
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="subpanel" id="sub-t-prob">
+        <div class="card">
+          <div class="card-title">확률·통계 공식 치트시트</div>
+          <table>
+            <thead><tr><th>분야</th><th>공식</th><th>의미</th></tr></thead>
+            <tbody>
+              <tr><td>순열</td><td>P(n,r) = n!/(n−r)!</td><td>n개 중 r개를 순서대로</td></tr>
+              <tr><td>조합</td><td>C(n,r) = n!/[r!(n−r)!]</td><td>n개 중 r개 선택</td></tr>
+              <tr><td>중복순열</td><td>nʳ</td><td>중복 허용 r개 배열</td></tr>
+              <tr><td>중복조합</td><td>H(n,r) = C(n+r−1,r)</td><td>중복 허용 r개 선택</td></tr>
+              <tr><td>이항계수</td><td>(a+b)ⁿ = ΣC(n,k)aⁿ⁻ᵏbᵏ</td><td>이항정리</td></tr>
+              <tr><td>조건부확률</td><td>P(A|B) = P(A∩B)/P(B)</td><td>B가 일어났을 때 A</td></tr>
+              <tr><td>독립 사건</td><td>P(A∩B) = P(A)P(B)</td><td>독립일 조건</td></tr>
+              <tr><td>기댓값</td><td>E(X) = Σx·P(X=x)</td><td>평균적 결과</td></tr>
+              <tr><td>분산</td><td>V(X) = E(X²) − [E(X)]²</td><td>퍼짐 정도</td></tr>
+              <tr><td>이항분포</td><td>B(n,p): E=np, V=np(1−p)</td><td>n회 시행 성공 횟수</td></tr>
+              <tr><td>정규분포 표준화</td><td>Z = (X−μ)/σ</td><td>표준정규분포로 변환</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="subpanel" id="sub-t-conic">
+        <div class="card">
+          <div class="card-title">이차곡선 특수점 정리</div>
+          <table>
+            <thead><tr><th>곡선</th><th>표준형</th><th>특수점·조건</th></tr></thead>
+            <tbody>
+              <tr><td>포물선</td><td>y² = 4px</td><td>초점 (p, 0), 준선 x = −p</td></tr>
+              <tr><td>타원</td><td>x²/a² + y²/b² = 1</td><td>초점 (±c, 0), c² = a²−b²</td></tr>
+              <tr><td>쌍곡선</td><td>x²/a² − y²/b² = 1</td><td>초점 (±c, 0), c² = a²+b², 점근선 y = ±(b/a)x</td></tr>
+            </tbody>
+          </table>
+          <div style="margin-top:18px">
+            <strong style="font-family:var(--serif-ko);font-size:13px">점점·점선 조건</strong>
+            <div style="margin-top:8px;font-size:12px;line-height:1.8">
+              <strong>접선 조건:</strong> 판별식 D = 0 또는 함수값·미분계수 모두 일치 (이중근 조건)<br>
+              <strong>점이 곡선 위:</strong> 좌표를 식에 대입했을 때 등식 성립<br>
+              <strong>두 곡선이 접함:</strong> 교점이 1개이면서 그 점에서 접선이 같음
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="subpanel" id="sub-t-seq">
+        <div class="card">
+          <div class="card-title">수열 귀납법 적용 단계</div>
+          <ol style="font-family:var(--serif-ko);font-size:14px;line-height:2;padding-left:20px">
+            <li><strong>1단계 (기저)</strong>: n = 1일 때 명제 P(1)이 성립함을 보인다</li>
+            <li><strong>2단계 (귀납 가정)</strong>: n = k일 때 P(k)가 성립한다고 가정한다</li>
+            <li><strong>3단계 (귀납 증명)</strong>: P(k) ⇒ P(k+1)임을 증명한다</li>
+            <li><strong>결론</strong>: 모든 자연수 n에 대해 P(n)이 성립한다</li>
+          </ol>
+          <div style="margin-top:18px">
+            <strong style="font-family:var(--serif-ko);font-size:13px">자주 쓰는 공식</strong>
+            <div style="margin-top:8px;font-family:var(--mono);font-size:12px;line-height:2;color:var(--ink-soft)">
+              Σk = n(n+1)/2 · Σk² = n(n+1)(2n+1)/6 · Σk³ = [n(n+1)/2]²<br>
+              등차수열: aₙ = a + (n−1)d, Sₙ = n(2a+(n−1)d)/2<br>
+              등비수열: aₙ = arⁿ⁻¹, Sₙ = a(rⁿ−1)/(r−1) (r≠1)
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ MATERIALS ══ -->
+    <section class="page" id="page-materials">
+      <div class="page-header">
+        <div class="page-title-wrap">
+          <div class="page-eyebrow">Resources</div>
+          <h1 class="page-title">소재 <em>바구니</em></h1>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">자료 추가 <span class="badge">교재·인강·강의</span></div>
+        <div style="display:grid;grid-template-columns:1fr 2fr 1fr 1fr auto;gap:10px;align-items:end">
+          <div><label>과목</label><select id="matSubj"><option>국어</option><option>수학</option><option>영어</option><option>탐구1</option><option>탐구2</option></select></div>
+          <div><label>제목·자료명</label><input type="text" id="matName" placeholder="예: 시발점 미적분"></div>
+          <div><label>분류</label><select id="matType"><option>교재</option><option>인강</option><option>모의고사</option><option>변형문제집</option><option>기타</option></select></div>
+          <div><label>상태</label><select id="matStatus"><option>예정</option><option>진행중</option><option>완강</option></select></div>
+          <button class="btn btn-primary" onclick="addMaterial()">추가</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">소재 목록</div>
+        <div id="matList"></div>
+      </div>
+    </section>
+
+    <!-- ══ PERFORMANCE ══ -->
+    <section class="page" id="page-performance">
+      <div class="page-header">
+        <div class="page-title-wrap">
+          <div class="page-eyebrow">School Assignment</div>
+          <h1 class="page-title">수행평가 <em>관리</em></h1>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">수행평가 추가</div>
+        <div style="display:grid;grid-template-columns:1fr 2fr 1fr auto;gap:10px;align-items:end">
+          <div><label>과목</label><input type="text" id="perfSubj"></div>
+          <div><label>주제·과제명</label><input type="text" id="perfTopic" placeholder="예: 사회문화 보고서"></div>
+          <div><label>마감일</label><input type="date" id="perfDue"></div>
+          <button class="btn btn-primary" onclick="addPerf()">추가</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">수행평가 일정 (마감일 순)</div>
+        <div id="perfList"></div>
+      </div>
+    </section>
+
+    <!-- ══ LOGIC ══ -->
+    <section class="page" id="page-logic">
+      <div class="page-header">
+        <div class="page-title-wrap">
+          <div class="page-eyebrow">Reasoning</div>
+          <h1 class="page-title">논리적 <em>오류 유형</em></h1>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">주요 논리적 오류 <span class="badge">국어·탐구</span></div>
+        <details><summary>성급한 일반화</summary><div class="detail-body">소수의 사례로 전체를 결론짓는 오류. 예) "내 친구 두 명이 시험에서 떨어졌어. 그래서 이번 시험은 어려운 게 분명해."</div></details>
+        <details><summary>인과의 오류 (잘못된 인과)</summary><div class="detail-body">두 사건이 단지 함께 일어났다고 인과로 연결하는 오류. 시간적 선후 ≠ 인과관계.</div></details>
+        <details><summary>흑백 논리 (이분법적 오류)</summary><div class="detail-body">두 선택지만 제시하여 중간 가능성을 배제. 예) "공부 안 하면 인생 망한다."</div></details>
+        <details><summary>인신공격</summary><div class="detail-body">주장 자체가 아닌 발언자를 공격하는 오류. 논점 흐림.</div></details>
+        <details><summary>권위에의 호소</summary><div class="detail-body">전문성 없는 사람의 말을 권위로 활용. "유명한 사람이 그렇게 말했어"식 근거.</div></details>
+        <details><summary>군중에의 호소</summary><div class="detail-body">"많은 사람이 한다"는 이유로 정당화. 다수 의견 ≠ 진리.</div></details>
+        <details><summary>순환논증</summary><div class="detail-body">결론을 전제로 다시 결론을 도출. "이 책은 좋은 책이다. 좋은 사람들이 추천했기 때문이다."</div></details>
+        <details><summary>허수아비 공격</summary><div class="detail-body">상대 주장을 왜곡하여 공격하기 쉬운 형태로 만든 후 반박.</div></details>
+        <details><summary>미끄러운 비탈길</summary><div class="detail-body">하나의 행동이 극단적 결과로 이어진다고 비약. 중간 단계 정당화 없음.</div></details>
+        <details><summary>거짓 딜레마</summary><div class="detail-body">두 가지 외의 선택지가 있는데 둘 중 하나만 고르도록 강요.</div></details>
+        <details><summary>합성·분할의 오류</summary><div class="detail-body">합성: 부분의 속성을 전체에 적용. 분할: 전체의 속성을 각 부분에 적용.</div></details>
+        <details><summary>피장파장의 오류</summary><div class="detail-body">상대도 같은 문제 있으니 자기 문제가 정당화된다는 논리.</div></details>
+      </div>
+    </section>
+
+    <!-- ══ EXAM STRATEGY ══ -->
+    <section class="page" id="page-exam-strategy">
+      <div class="page-header">
+        <div class="page-title-wrap">
+          <div class="page-eyebrow">Test Day</div>
+          <h1 class="page-title">시험 <em>전략 메모</em></h1>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">과목별 시간 배분 <span class="badge">수능 기준</span></div>
+        <table>
+          <thead><tr><th>과목</th><th>총 시간</th><th>구성</th><th>전략 배분</th></tr></thead>
+          <tbody>
+            <tr><td class="s-kor">국어</td><td>80분</td><td>45문항</td><td>독서 35분 · 문학 30분 · 마킹·검토 15분</td></tr>
+            <tr><td class="s-math">수학</td><td>100분</td><td>30문항</td><td>1−20번 50분 · 21−30번 40분 · 검토 10분</td></tr>
+            <tr><td class="s-eng">영어</td><td>70분</td><td>45문항</td><td>듣기 25분 · 독해 35분 · 마킹 10분</td></tr>
+            <tr><td class="s-soc">탐구</td><td>30분</td><td>20문항</td><td>1회독 22분 · 검토 8분</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title">나만의 시험 전략 메모</div>
+        <div><label>과목</label><input type="text" id="esSubj" style="width:200px"></div>
+        <div style="margin-top:10px"><label>나만의 전략·루틴</label><textarea id="esNote" placeholder="예: 수학은 1번부터 순서대로, 어려운 문제 만나면 표시만 하고 넘어가기"></textarea></div>
+        <button class="btn btn-primary" style="margin-top:14px" onclick="addExamStrategy()">저장</button>
+        <div id="esList" style="margin-top:18px"></div>
+      </div>
+    </section>
+
+    <!-- ══ EBBINGHAUS ══ -->
+    <section class="page" id="page-ebbing">
+      <div class="page-header">
+        <div class="page-title-wrap">
+          <div class="page-eyebrow">Spaced Repetition</div>
+          <h1 class="page-title">에빙하우스 <em>복습</em></h1>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">학습 내용 등록 <span class="badge">자동 알림 1·3·7·14일</span></div>
+        <div style="display:grid;grid-template-columns:1fr 2fr 1fr auto;gap:10px;align-items:end">
+          <div><label>과목·단원</label><input type="text" id="ebSubj" placeholder="수학 - 극한"></div>
+          <div><label>학습 내용</label><input type="text" id="ebContent" placeholder="개념·문제 등"></div>
+          <div><label>학습일</label><input type="date" id="ebDate"></div>
+          <button class="btn btn-primary" onclick="addEbbing()">등록</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">오늘 복습할 항목</div>
+        <div id="ebToday"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">전체 복습 일정</div>
+        <table>
+          <thead><tr><th>과목·내용</th><th>학습일</th><th>1일차</th><th>3일차</th><th>7일차</th><th>14일차</th><th></th></tr></thead>
+          <tbody id="ebBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ══ REFLECT ══ -->
+    <section class="page" id="page-reflect">
+      <div class="page-header">
+        <div class="page-title-wrap">
+          <div class="page-eyebrow">Weekly Review</div>
+          <h1 class="page-title">주간 <em>회고</em></h1>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">이번 주 회고 작성</div>
+        <div><label>주차</label><input type="text" id="rfWeek" placeholder="예: 2026 W19"></div>
+        <div style="margin-top:10px"><label>잘된 점 · 성과</label><textarea id="rfGood"></textarea></div>
+        <div style="margin-top:10px"><label>아쉬운 점 · 부족했던 것</label><textarea id="rfBad"></textarea></div>
+        <div style="margin-top:10px"><label>다음 주 개선 계획</label><textarea id="rfPlan"></textarea></div>
+        <button class="btn btn-primary" style="margin-top:14px" onclick="addReflect()">저장</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">회고 기록 (최신순)</div>
+        <div id="rfList"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+// ━━━━━━━ SIDEBAR RESIZER ━━━━━━━
+(function(){
+  const savedW=localStorage.getItem('studyHubSidebarW');
+  if(savedW)document.documentElement.style.setProperty('--sidebar-w',savedW+'px');
+  const rz=document.getElementById('resizer');
+  let dragging=false;
+  rz.addEventListener('mousedown',e=>{
+    dragging=true;rz.classList.add('dragging');document.body.classList.add('resizing');
+    e.preventDefault();
+  });
+  document.addEventListener('mousemove',e=>{
+    if(!dragging)return;
+    let w=Math.max(160,Math.min(500,e.clientX));
+    document.documentElement.style.setProperty('--sidebar-w',w+'px');
+  });
+  document.addEventListener('mouseup',()=>{
+    if(!dragging)return;
+    dragging=false;rz.classList.remove('dragging');document.body.classList.remove('resizing');
+    const w=getComputedStyle(document.documentElement).getPropertyValue('--sidebar-w').trim().replace('px','');
+    localStorage.setItem('studyHubSidebarW',w);
+  });
+  // touch
+  rz.addEventListener('touchstart',e=>{dragging=true;rz.classList.add('dragging')});
+  document.addEventListener('touchmove',e=>{
+    if(!dragging)return;
+    let w=Math.max(160,Math.min(500,e.touches[0].clientX));
+    document.documentElement.style.setProperty('--sidebar-w',w+'px');
+  });
+  document.addEventListener('touchend',()=>{
+    if(!dragging)return;
+    dragging=false;rz.classList.remove('dragging');
+    const w=getComputedStyle(document.documentElement).getPropertyValue('--sidebar-w').trim().replace('px','');
+    localStorage.setItem('studyHubSidebarW',w);
+  });
+})();
+
+// ━━━━━━━ STORAGE ━━━━━━━
+const K='studyHubV1';
+let D=JSON.parse(localStorage.getItem(K)||'{}');
+const defaults={
+  ddays:[{name:'2026 수능',date:'2026-11-19',type:'violet'}],
+  todos:[],
+  planner:{},
+  mocks:[],naesin:[],
+  progress:[],weak:[],
+  mathWrong:[],mathConcept:[],
+  strategy:[],condition:[],fastTech:[],
+  calcNotes:{limit:[],diff:[],int:[],graph:[],thm:[]},
+  materials:[],perf:[],
+  examStrategy:[],
+  ebbing:[],reflect:[],
+  goals:{kor:'',math:'',eng:''},
+  timerLog:[],
+  examStr:[]
+};
+Object.keys(defaults).forEach(k=>{if(D[k]===undefined)D[k]=defaults[k]});
+function save(){localStorage.setItem(K,JSON.stringify(D))}
+
+// ━━━━━━━ NAV ━━━━━━━
+document.querySelectorAll('.nav-item[data-page]').forEach(n=>{
+  n.onclick=()=>{
+    document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+    n.classList.add('active');
+    document.getElementById('page-'+n.dataset.page).classList.add('active');
+    window.scrollTo(0,0);
+  };
+});
+document.querySelectorAll('.nav-item[data-action]').forEach(n=>{
+  n.onclick=()=>{
+    const a=n.dataset.action;
+    if(a==='print')window.print();
+    if(a==='export')exportData();
+    if(a==='import')importData();
+  };
+});
+document.querySelectorAll('.subtab').forEach(t=>{
+  t.onclick=()=>{
+    const p=t.parentElement;
+    p.querySelectorAll('.subtab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    const c=p.parentElement;
+    c.querySelectorAll('.subpanel').forEach(x=>x.classList.remove('active'));
+    c.querySelector('#sub-'+t.dataset.sub).classList.add('active');
+  };
+});
+
+// ━━━━━━━ DATE/TIME ━━━━━━━
+function pad(n){return String(n).padStart(2,'0')}
+function fmtDate(d){return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}`}
+function fmtDateShort(s){const d=new Date(s);return `${pad(d.getMonth()+1)}/${pad(d.getDate())}`}
+function tickClock(){
+  const d=new Date();
+  document.getElementById('todayDate').textContent=fmtDate(d);
+  document.getElementById('dashTime').textContent=`${fmtDate(d)} · ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+setInterval(tickClock,30000);tickClock();
+
+// ━━━━━━━ DASHBOARD ━━━━━━━
+function renderDash(){
+  // sunung dday
+  const sd=D.ddays.find(x=>x.name.includes('수능'));
+  if(sd){
+    const diff=Math.ceil((new Date(sd.date)-new Date().setHours(0,0,0,0))/(1000*60*60*24));
+    document.getElementById('sunungDday').innerHTML='D<em>−'+diff+'</em>';
+    document.getElementById('sunungDate').textContent=sd.date;
+  }
+  // today timer
+  const today=new Date().toISOString().slice(0,10);
+  const tt=(D.timerLog||[]).filter(l=>l.date===today).reduce((a,b)=>a+b.minutes,0);
+  document.getElementById('todayStudyTime').textContent=(tt/60).toFixed(1);
+  // todos
+  const done=D.todos.filter(t=>t.done).length;
+  document.getElementById('todoDone').textContent=done;
+  document.getElementById('todoTotal').textContent=D.todos.length;
+  // last mock
+  const lm=D.mocks[D.mocks.length-1];
+  if(lm){
+    const sum=(+lm.kor||0)+(+lm.math||0)+(+lm.eng||0);
+    document.getElementById('lastMockGrade').textContent=sum;
+    document.getElementById('lastMockInfo').textContent=lm.name+' · '+lm.date;
+  }
+  // dash todo
+  const dt=document.getElementById('dashTodo');
+  if(!D.todos.length){dt.innerHTML='<div class="empty">아직 등록된 할 일이 없습니다</div>'}
+  else dt.innerHTML=D.todos.slice(0,5).map((t,i)=>`
+    <div class="list-item ${t.done?'done':''}">
+      <div class="checkbox ${t.done?'checked':''}" onclick="toggleTodo(${i})"></div>
+      <div class="list-text">${t.text}</div>
+      <span class="tag tag-${t.subject==='수학'?'olive':'violet'}">${t.subject}</span>
+    </div>`).join('');
+  // progress
+  const pg=document.getElementById('dashProgress');
+  if(!D.progress.length){pg.innerHTML='<div class="empty">진도 데이터를 추가해주세요</div>'}
+  else pg.innerHTML=D.progress.slice(0,5).map(p=>{
+    const r=Math.min(100,Math.round((+p.done/+p.total)*100));
+    return `<div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+        <span>${p.subject} · ${p.name}</span><span style="font-family:var(--mono);color:var(--olive)">${r}%</span>
+      </div>
+      <div class="prog"><div class="prog-fill" style="width:${r}%"></div></div>
+    </div>`;
+  }).join('');
+  // quote
+  const qs=['매일의 작은 노력이 결국 큰 결과를 만든다.','지금 흘리는 땀은 미래의 미소가 된다.','오늘의 한 시간이 내일의 점수가 된다.','어제보다 0.1점만 더 — 충분하다.','집중은 능력이 아니라 습관이다.'];
+  document.getElementById('quoteText').textContent='"'+qs[new Date().getDate()%qs.length]+'"';
+}
+
+// ━━━━━━━ D-DAY ━━━━━━━
+function addDday(){
+  const n=document.getElementById('ddayName').value.trim();
+  const d=document.getElementById('ddayDate').value;
+  const t=document.getElementById('ddayType').value;
+  if(!n||!d)return;
+  D.ddays.push({name:n,date:d,type:t});
+  D.ddays.sort((a,b)=>new Date(a.date)-new Date(b.date));
+  save();renderDday();renderDash();
+  document.getElementById('ddayName').value='';document.getElementById('ddayDate').value='';
+}
+function delDday(i){if(confirm('삭제할까?')){D.ddays.splice(i,1);save();renderDday();renderDash();}}
+function renderDday(){
+  const l=document.getElementById('ddayList');
+  if(!D.ddays.length){l.innerHTML='<div class="empty">D-day를 추가해주세요</div>';return;}
+  l.innerHTML=D.ddays.map((d,i)=>{
+    const diff=Math.ceil((new Date(d.date)-new Date().setHours(0,0,0,0))/(1000*60*60*24));
+    return `<div class="dday-item ${d.type==='violet'?'violet':''}">
+      <div class="dday-info">
+        <div class="dday-name">${d.name}</div>
+        <div class="dday-date">${d.date}</div>
+      </div>
+      <div class="dday-num">D<em>${diff>=0?'−'+diff:'+'+Math.abs(diff)}</em></div>
+      <button class="btn btn-danger btn-sm no-print" onclick="delDday(${i})" style="margin-left:14px">삭제</button>
+    </div>`;
+  }).join('');
+}
+
+// ━━━━━━━ PLANNER ━━━━━━━
+function renderPlanner(){
+  const days=['월','화','수','목','금','토','일'];
+  const subjs=['kor','math','eng','soc','sci'];
+  const tb=document.getElementById('plannerBody');
+  tb.innerHTML=days.map(day=>{
+    return `<tr><td><strong>${day}</strong></td>`+subjs.map(s=>{
+      const v=(D.planner[day]||{})[s]||'';
+      return `<td><input type="text" value="${v}" oninput="updatePlanner('${day}','${s}',this.value)" placeholder="—"></td>`;
+    }).join('')+'</tr>';
+  }).join('');
+  // week range
+  const now=new Date();
+  const mon=new Date(now);mon.setDate(now.getDate()-((now.getDay()+6)%7));
+  const sun=new Date(mon);sun.setDate(mon.getDate()+6);
+  document.getElementById('weekRange').textContent=fmtDate(mon)+' — '+fmtDate(sun);
+  // track
+  renderTrack();
+}
+function updatePlanner(day,subj,v){
+  if(!D.planner[day])D.planner[day]={};
+  D.planner[day][subj]=v;save();
+}
+function renderTrack(){
+  const subjs=['국어','수학','영어','탐구1','탐구2'];
+  const tb=document.getElementById('trackBody');
+  tb.innerHTML=subjs.map(s=>{
+    const plan=(D.planTime||{})[s]||0;
+    const act=(D.timerLog||[]).filter(l=>l.subject===s).reduce((a,b)=>a+b.minutes,0)/60;
+    const rate=plan>0?Math.min(100,Math.round(act/plan*100)):0;
+    return `<tr><td>${s}</td>
+      <td><input type="number" value="${plan}" oninput="setPlanTime('${s}',this.value)" style="width:80px"></td>
+      <td><span style="font-family:var(--mono);color:var(--olive-deep)">${act.toFixed(1)}</span></td>
+      <td><div class="prog"><div class="prog-fill" style="width:${rate}%"></div></div></td></tr>`;
+  }).join('');
+}
+function setPlanTime(s,v){if(!D.planTime)D.planTime={};D.planTime[s]=+v;save();}
+
+// ━━━━━━━ TODO ━━━━━━━
+function addTodo(){
+  const t=document.getElementById('todoInput').value.trim();
+  if(!t)return;
+  D.todos.push({text:t,subject:document.getElementById('todoSubject').value,priority:document.getElementById('todoPriority').value,done:false,added:Date.now()});
+  save();renderTodo();renderDash();
+  document.getElementById('todoInput').value='';
+}
+function toggleTodo(i){D.todos[i].done=!D.todos[i].done;save();renderTodo();renderDash();}
+function delTodo(i){D.todos.splice(i,1);save();renderTodo();renderDash();}
+function renderTodo(){
+  const l=document.getElementById('todoList');
+  if(!D.todos.length){l.innerHTML='<div class="empty">할 일을 추가해주세요</div>';return;}
+  const sorted=[...D.todos].map((t,i)=>({...t,i}));
+  sorted.sort((a,b)=>(a.done-b.done)||(['high','mid','low'].indexOf(a.priority)-['high','mid','low'].indexOf(b.priority)));
+  l.innerHTML=sorted.map(t=>{
+    const ptag={high:'rose',mid:'olive',low:'navy'}[t.priority];
+    const plabel={high:'상',mid:'중',low:'하'}[t.priority];
+    return `<div class="list-item ${t.done?'done':''}">
+      <div class="checkbox ${t.done?'checked':''}" onclick="toggleTodo(${t.i})"></div>
+      <div class="list-text">${t.text}</div>
+      <span class="tag tag-${ptag}">${plabel}</span>
+      <span class="tag tag-violet">${t.subject}</span>
+      <span class="x-btn no-print" onclick="delTodo(${t.i})">✕</span>
+    </div>`;
+  }).join('');
+}
+
+// ━━━━━━━ TIMER ━━━━━━━
+let timerInterval=null,timerSec=0,timerRunning=false,timerMode='stopwatch',pomState='focus',pomLeft=25*60;
+function fmtTime(s){return `${pad(Math.floor(s/3600))}:${pad(Math.floor((s%3600)/60))}:${pad(s%60)}`}
+function updTimerDisplay(){
+  if(timerMode==='pomodoro'){document.getElementById('timerDisplay').textContent=fmtTime(pomLeft);}
+  else{document.getElementById('timerDisplay').textContent=fmtTime(timerSec);}
+}
+function startTimer(){
+  if(timerRunning)return;
+  timerRunning=true;
+  document.getElementById('timerState').textContent=timerMode==='pomodoro'?(pomState==='focus'?'집중 중':'휴식 중'):'측정 중';
+  timerInterval=setInterval(()=>{
+    if(timerMode==='pomodoro'){
+      pomLeft--;
+      if(pomLeft<=0){
+        pomState=pomState==='focus'?'break':'focus';
+        pomLeft=pomState==='focus'?25*60:5*60;
+        document.getElementById('timerState').textContent=pomState==='focus'?'집중 중':'휴식 중';
+        try{new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=').play()}catch(e){}
+      }
+    }else{timerSec++;}
+    updTimerDisplay();
+  },1000);
+}
+function pauseTimer(){clearInterval(timerInterval);timerRunning=false;document.getElementById('timerState').textContent='정지됨';}
+function resetTimer(){pauseTimer();timerSec=0;pomLeft=25*60;pomState='focus';updTimerDisplay();}
+function recordTimer(){
+  const mins=Math.round(timerSec/60);
+  if(mins<1)return alert('1분 이상 측정해야 기록 가능');
+  const subj=document.getElementById('timerSubject').value;
+  D.timerLog.push({date:new Date().toISOString().slice(0,10),subject:subj,minutes:mins});
+  save();resetTimer();renderTimer();renderDash();
+  alert(subj+' '+mins+'분 기록됨');
+}
+function setTimerMode(){timerMode=document.getElementById('timerMode').value;resetTimer();}
+function renderTimer(){
+  const today=new Date().toISOString().slice(0,10);
+  const todays=(D.timerLog||[]).filter(l=>l.date===today);
+  const bySub={};todays.forEach(l=>{bySub[l.subject]=(bySub[l.subject]||0)+l.minutes});
+  const tt=document.getElementById('todayTimerStats');
+  if(!Object.keys(bySub).length){tt.innerHTML='<div class="empty">아직 기록 없음</div>'}
+  else tt.innerHTML=Object.entries(bySub).map(([s,m])=>{
+    const h=Math.floor(m/60),mm=m%60;
+    return `<div class="list-item">
+      <div class="list-text">${s}</div>
+      <div class="list-meta">${h}h ${mm}m</div>
+    </div>`;
+  }).join('')+`<div class="list-item" style="font-weight:600;border-top:2px solid var(--olive-deep);margin-top:6px">
+    <div class="list-text">총합</div><div class="list-meta">${Math.floor(todays.reduce((a,b)=>a+b.minutes,0)/60)}h ${todays.reduce((a,b)=>a+b.minutes,0)%60}m</div></div>`;
+  // weekly
+  const wc=document.getElementById('weeklyChart');
+  const wl=document.getElementById('weeklyLabels');
+  const dayLabels=['월','화','수','목','금','토','일'];
+  const now=new Date();
+  const mon=new Date(now);mon.setDate(now.getDate()-((now.getDay()+6)%7));
+  const data=[];
+  for(let i=0;i<7;i++){
+    const d=new Date(mon);d.setDate(mon.getDate()+i);
+    const ds=d.toISOString().slice(0,10);
+    const m=(D.timerLog||[]).filter(l=>l.date===ds).reduce((a,b)=>a+b.minutes,0);
+    data.push(m);
+  }
+  const max=Math.max(...data,60);
+  wc.innerHTML=data.map((m,i)=>{
+    const h=Math.max(2,(m/max)*100);
+    const c=i===dayLabels.indexOf(['일','월','화','수','목','금','토'][now.getDay()].replace('일','일'))?'var(--violet-deep)':'var(--olive)';
+    return `<div style="flex:1;background:${c};height:${h}%;border-radius:2px 2px 0 0;position:relative">
+      <div style="position:absolute;top:-16px;left:0;right:0;text-align:center;font-family:var(--mono);font-size:9px;color:var(--ink-soft)">${(m/60).toFixed(1)}</div>
+    </div>`;
+  }).join('');
+  wl.innerHTML=dayLabels.map(d=>`<div style="flex:1;text-align:center">${d}</div>`).join('');
+}
+
+// ━━━━━━━ MOCK ━━━━━━━
+function addMock(){
+  const m={date:document.getElementById('mockDate').value,name:document.getElementById('mockName').value,
+    kor:document.getElementById('mockKor').value,math:document.getElementById('mockMath').value,eng:document.getElementById('mockEng').value,
+    soc:document.getElementById('mockSoc').value,sci:document.getElementById('mockSci').value};
+  if(!m.date||!m.name)return;
+  D.mocks.push(m);D.mocks.sort((a,b)=>new Date(a.date)-new Date(b.date));save();renderMock();renderDash();
+  ['mockDate','mockName','mockKor','mockMath','mockEng','mockSoc','mockSci'].forEach(id=>document.getElementById(id).value='');
+}
+function delMock(i){if(confirm('삭제할까?')){D.mocks.splice(i,1);save();renderMock();renderDash();}}
+function renderMock(){
+  const tb=document.getElementById('mockBody');
+  if(!D.mocks.length){tb.innerHTML='<tr><td colspan="9"><div class="empty">모의고사 기록을 추가해주세요</div></td></tr>'}
+  else tb.innerHTML=D.mocks.map((m,i)=>{
+    const sum=(+m.kor||0)+(+m.math||0)+(+m.eng||0)+(+m.soc||0)+(+m.sci||0);
+    return `<tr><td>${m.date}</td><td>${m.name}</td><td>${m.kor||'—'}</td><td>${m.math||'—'}</td><td>${m.eng||'—'}</td><td>${m.soc||'—'}</td><td>${m.sci||'—'}</td><td style="font-weight:600">${sum}</td><td><span class="x-btn no-print" onclick="delMock(${i})">✕</span></td></tr>`;
+  }).join('');
+  // chart
+  const mc=document.getElementById('mockChart');
+  if(D.mocks.length<2){mc.innerHTML='<div class="empty" style="width:100%">2개 이상 기록 필요</div>'}
+  else{
+    const totals=D.mocks.map(m=>(+m.kor||0)+(+m.math||0)+(+m.eng||0));
+    const max=Math.max(...totals),min=Math.min(...totals);
+    mc.innerHTML=totals.map((t,i)=>{
+      const h=max>min?((t-min)/(max-min))*90+10:50;
+      return `<div style="flex:1;background:var(--violet-deep);height:${h}%;border-radius:2px;position:relative;min-width:20px">
+        <div style="position:absolute;top:-16px;left:0;right:0;text-align:center;font-family:var(--mono);font-size:9px;color:var(--ink-soft)">${t}</div>
+      </div>`;
+    }).join('');
+  }
+  // goals
+  ['kor','math','eng'].forEach(s=>{document.getElementById('goal'+s.charAt(0).toUpperCase()+s.slice(1)).value=D.goals[s]||''});
+  renderGoalCompare();
+}
+function saveGoal(){
+  D.goals.kor=document.getElementById('goalKor').value;
+  D.goals.math=document.getElementById('goalMath').value;
+  D.goals.eng=document.getElementById('goalEng').value;
+  save();renderGoalCompare();
+}
+function renderGoalCompare(){
+  const gc=document.getElementById('goalCompare');
+  const lm=D.mocks[D.mocks.length-1];
+  if(!lm){gc.innerHTML='<div class="empty">모의고사 기록 필요</div>';return}
+  gc.innerHTML=['kor','math','eng'].map(s=>{
+    const goal=+D.goals[s]||0,cur=+lm[s]||0;
+    const r=goal>0?Math.min(100,Math.round(cur/goal*100)):0;
+    const label={kor:'국어',math:'수학',eng:'영어'}[s];
+    return `<div style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+        <span>${label}</span><span style="font-family:var(--mono)">${cur} / ${goal||'—'}</span>
+      </div>
+      <div class="prog prog-violet"><div class="prog-fill" style="width:${r}%"></div></div>
+    </div>`;
+  }).join('');
+}
+
+// ━━━━━━━ NAESIN ━━━━━━━
+function addNaesin(){
+  const n={term:document.getElementById('naesinTerm').value,exam:document.getElementById('naesinExam').value,subj:document.getElementById('naesinSubj').value,score:document.getElementById('naesinScore').value,grade:document.getElementById('naesinGrade').value};
+  if(!n.subj)return;
+  D.naesin.push(n);save();renderNaesin();
+  document.getElementById('naesinSubj').value='';document.getElementById('naesinScore').value='';document.getElementById('naesinGrade').value='';
+}
+function delNaesin(i){if(confirm('삭제할까?')){D.naesin.splice(i,1);save();renderNaesin();}}
+function renderNaesin(){
+  const tb=document.getElementById('naesinBody');
+  if(!D.naesin.length){tb.innerHTML='<tr><td colspan="6"><div class="empty">내신 기록을 추가해주세요</div></td></tr>'}
+  else tb.innerHTML=D.naesin.map((n,i)=>`<tr><td>${n.term}</td><td>${n.exam}</td><td>${n.subj}</td><td>${n.score}</td><td>${n.grade||'—'}등급</td><td><span class="x-btn no-print" onclick="delNaesin(${i})">✕</span></td></tr>`).join('');
+}
+
+// ━━━━━━━ PROGRESS ━━━━━━━
+function addProgress(){
+  const p={subject:document.getElementById('progSubj').value,name:document.getElementById('progName').value,total:document.getElementById('progTotal').value,done:document.getElementById('progDone').value};
+  if(!p.name||!p.total)return;
+  D.progress.push(p);save();renderProgress();renderDash();
+  document.getElementById('progName').value='';document.getElementById('progTotal').value='';document.getElementById('progDone').value='';
+}
+function delProgress(i){if(confirm('삭제할까?')){D.progress.splice(i,1);save();renderProgress();renderDash();}}
+function updProgress(i,v){D.progress[i].done=v;save();renderProgress();renderDash();}
+function renderProgress(){
+  const l=document.getElementById('progressList');
+  if(!D.progress.length){l.innerHTML='<div class="empty">진도를 추가해주세요</div>';return}
+  l.innerHTML=D.progress.map((p,i)=>{
+    const r=Math.min(100,Math.round((+p.done/+p.total)*100));
+    return `<div style="padding:14px 0;border-bottom:1px solid var(--line-soft)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <div><span class="tag tag-olive">${p.subject}</span> <strong>${p.name}</strong></div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <input type="number" value="${p.done}" oninput="updProgress(${i},this.value)" style="width:60px;font-size:11px;padding:4px 6px">
+          <span style="font-family:var(--mono);font-size:11px;color:var(--ink-soft)">/ ${p.total}</span>
+          <span style="font-family:var(--mono);font-size:13px;color:var(--olive-deep);font-weight:600;min-width:40px;text-align:right">${r}%</span>
+          <span class="x-btn no-print" onclick="delProgress(${i})">✕</span>
+        </div>
+      </div>
+      <div class="prog"><div class="prog-fill" style="width:${r}%"></div></div>
+    </div>`;
+  }).join('');
+}
+
+// ━━━━━━━ WEAK ━━━━━━━
+function addWeak(){
+  const w={subject:document.getElementById('weakSubj').value,name:document.getElementById('weakName').value,rate:+document.getElementById('weakRate').value,imp:document.getElementById('weakImp').value};
+  if(!w.name)return;
+  D.weak.push(w);save();renderWeak();
+  document.getElementById('weakName').value='';document.getElementById('weakRate').value='';
+}
+function delWeak(i){if(confirm('삭제할까?')){D.weak.splice(i,1);save();renderWeak();}}
+function renderWeak(){
+  const l=document.getElementById('weakList');
+  if(!D.weak.length){l.innerHTML='<div class="empty">약점 단원을 추가해주세요</div>';return}
+  const sorted=[...D.weak].map((w,i)=>({...w,i})).sort((a,b)=>a.rate-b.rate);
+  l.innerHTML=sorted.map(w=>{
+    const color=w.rate<50?'#a85555':w.rate<70?'var(--olive)':'var(--olive-soft)';
+    const impLbl={high:'상',mid:'중',low:'하'}[w.imp];
+    return `<div style="padding:12px 0;border-bottom:1px solid var(--line-soft)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <div><span class="tag tag-olive">${w.subject}</span> <strong>${w.name}</strong> <span class="tag tag-rose">중요도 ${impLbl}</span></div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-family:var(--mono);font-weight:600;color:${color}">${w.rate}%</span>
+          <span class="x-btn no-print" onclick="delWeak(${w.i})">✕</span>
+        </div>
+      </div>
+      <div class="prog"><div class="prog-fill" style="width:${w.rate}%;background:${color}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+// ━━━━━━━ MATH WRONG ━━━━━━━
+function addMathWrong(){
+  const w={source:document.getElementById('mwSource').value,unit:document.getElementById('mwUnit').value,problem:document.getElementById('mwProblem').value,type:document.getElementById('mwType').value,idea:document.getElementById('mwIdea').value,killer:document.getElementById('mwKiller').checked,date:new Date().toISOString().slice(0,10)};
+  if(!w.source)return;
+  D.mathWrong.push(w);save();renderMathWrong();
+  ['mwSource','mwUnit','mwProblem','mwIdea'].forEach(id=>document.getElementById(id).value='');document.getElementById('mwKiller').checked=false;
+}
+function delMW(i){if(confirm('삭제할까?')){D.mathWrong.splice(i,1);save();renderMathWrong();}}
+function renderMathWrong(){
+  document.getElementById('mwCount').textContent=D.mathWrong.length;
+  const l=document.getElementById('mwList');
+  if(!D.mathWrong.length){l.innerHTML='<div class="empty">오답을 추가해주세요</div>';return}
+  l.innerHTML=D.mathWrong.map((w,i)=>`<details><summary>
+    <span>${w.killer?'<span class="tag tag-rose">킬러</span> ':''}<strong>${w.source}</strong> · ${w.unit} <span class="tag tag-violet">${w.type}</span></span>
+    <span class="list-meta">${w.date}</span>
+  </summary><div class="detail-body">
+    <div style="margin-bottom:10px"><strong>문제:</strong> ${w.problem||'—'}</div>
+    <div style="margin-bottom:10px"><strong>핵심 발상:</strong> ${w.idea||'—'}</div>
+    <button class="btn btn-danger btn-sm no-print" onclick="delMW(${i})">삭제</button>
+  </div></details>`).join('');
+}
+
+// ━━━━━━━ MATH CONCEPT ━━━━━━━
+function addMathConcept(){
+  const c={name:document.getElementById('mcName').value,unit:document.getElementById('mcUnit').value,desc:document.getElementById('mcDesc').value,cond:document.getElementById('mcCond').value,example:document.getElementById('mcExample').value};
+  if(!c.name)return;
+  D.mathConcept.push(c);save();renderMathConcept();
+  ['mcName','mcUnit','mcDesc','mcCond','mcExample'].forEach(id=>document.getElementById(id).value='');
+}
+function delMC(i){if(confirm('삭제할까?')){D.mathConcept.splice(i,1);save();renderMathConcept();}}
+function renderMathConcept(){
+  const l=document.getElementById('mcList');
+  if(!D.mathConcept.length){l.innerHTML='<div class="empty">개념을 추가해주세요</div>';return}
+  l.innerHTML=D.mathConcept.map((c,i)=>`<details><summary>
+    <span><strong>${c.name}</strong> · <span class="tag tag-olive">${c.unit||'—'}</span></span>
+  </summary><div class="detail-body">
+    <div style="margin-bottom:10px"><strong>설명:</strong> ${c.desc||'—'}</div>
+    <div style="margin-bottom:10px"><strong>적용 조건:</strong> ${c.cond||'—'}</div>
+    <div style="margin-bottom:10px"><strong>예시·증명:</strong> ${c.example||'—'}</div>
+    <button class="btn btn-danger btn-sm no-print" onclick="delMC(${i})">삭제</button>
+  </div></details>`).join('');
+}
+
+// ━━━━━━━ STRATEGY ━━━━━━━
+function addStrategy(){
+  const s={type:document.getElementById('msType').value,freq:document.getElementById('msFreq').value,approach:document.getElementById('msApproach').value,warning:document.getElementById('msWarning').value};
+  if(!s.type)return;
+  D.strategy.push(s);save();renderStrategy();
+  ['msType','msApproach','msWarning'].forEach(id=>document.getElementById(id).value='');
+}
+function delStg(i){if(confirm('삭제?')){D.strategy.splice(i,1);save();renderStrategy();}}
+function renderStrategy(){
+  const l=document.getElementById('msList');
+  if(!D.strategy.length){l.innerHTML='<div class="empty">전략을 추가해주세요</div>';return}
+  l.innerHTML=D.strategy.map((s,i)=>`<details><summary>
+    <span><strong>${s.type}</strong> <span class="tag tag-violet">${s.freq}</span></span>
+  </summary><div class="detail-body">
+    <div style="margin-bottom:10px"><strong>핵심 접근:</strong> ${s.approach||'—'}</div>
+    <div style="margin-bottom:10px"><strong>주의할 점:</strong> ${s.warning||'—'}</div>
+    <button class="btn btn-danger btn-sm no-print" onclick="delStg(${i})">삭제</button>
+  </div></details>`).join('');
+}
+
+function addCondition(){
+  const c={text:document.getElementById('mcondText').value,mean:document.getElementById('mcondMean').value,range:document.getElementById('mcondRange').value};
+  if(!c.text)return;
+  D.condition.push(c);save();renderCondition();
+  ['mcondText','mcondMean','mcondRange'].forEach(id=>document.getElementById(id).value='');
+}
+function delCond(i){if(confirm('삭제?')){D.condition.splice(i,1);save();renderCondition();}}
+function renderCondition(){
+  const l=document.getElementById('mcondList');
+  if(!D.condition.length){l.innerHTML='<div class="empty">조건을 추가해주세요</div>';return}
+  l.innerHTML=D.condition.map((c,i)=>`<details><summary><strong>${c.text}</strong></summary><div class="detail-body">
+    <div style="margin-bottom:10px"><strong>의미:</strong> ${c.mean||'—'}</div>
+    <div style="margin-bottom:10px"><strong>적용 범위:</strong> ${c.range||'—'}</div>
+    <button class="btn btn-danger btn-sm no-print" onclick="delCond(${i})">삭제</button>
+  </div></details>`).join('');
+}
+
+function addFastTech(){
+  const f={name:document.getElementById('mfastName').value,how:document.getElementById('mfastHow').value};
+  if(!f.name)return;
+  D.fastTech.push(f);save();renderFastTech();
+  ['mfastName','mfastHow'].forEach(id=>document.getElementById(id).value='');
+}
+function delFT(i){if(confirm('삭제?')){D.fastTech.splice(i,1);save();renderFastTech();}}
+function renderFastTech(){
+  const l=document.getElementById('mfastList');
+  if(!D.fastTech.length){l.innerHTML='<div class="empty">테크닉을 추가해주세요</div>';return}
+  l.innerHTML=D.fastTech.map((f,i)=>`<details><summary><strong>${f.name}</strong></summary><div class="detail-body">
+    <div style="margin-bottom:10px">${f.how||'—'}</div>
+    <button class="btn btn-danger btn-sm no-print" onclick="delFT(${i})">삭제</button>
+  </div></details>`).join('');
+}
+
+// ━━━━━━━ CALC NOTES ━━━━━━━
+function addCalcNote(cat){
+  const txt=document.getElementById('calc'+cat.charAt(0).toUpperCase()+cat.slice(1)+'Note').value.trim();
+  if(!txt)return;
+  D.calcNotes[cat].push({text:txt,date:new Date().toISOString().slice(0,10)});save();
+  document.getElementById('calc'+cat.charAt(0).toUpperCase()+cat.slice(1)+'Note').value='';
+  renderCalcNotes();
+}
+function delCalc(cat,i){if(confirm('삭제?')){D.calcNotes[cat].splice(i,1);save();renderCalcNotes();}}
+function renderCalcNotes(){
+  ['limit','diff','int','graph','thm'].forEach(cat=>{
+    const el=document.getElementById('calc'+cat.charAt(0).toUpperCase()+cat.slice(1)+'List');
+    if(!el)return;
+    const notes=D.calcNotes[cat]||[];
+    if(!notes.length){el.innerHTML=''}
+    else el.innerHTML='<div style="font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--olive);margin-bottom:6px;text-transform:uppercase">My Notes</div>'+notes.map((n,i)=>`<div class="list-item">
+      <div class="list-text">${n.text}</div>
+      <div class="list-meta">${n.date}</div>
+      <span class="x-btn no-print" onclick="delCalc('${cat}',${i})">✕</span>
+    </div>`).join('');
+  });
+}
+
+// ━━━━━━━ MATERIALS ━━━━━━━
+function addMaterial(){
+  const m={subject:document.getElementById('matSubj').value,name:document.getElementById('matName').value,type:document.getElementById('matType').value,status:document.getElementById('matStatus').value};
+  if(!m.name)return;
+  D.materials.push(m);save();renderMaterial();
+  document.getElementById('matName').value='';
+}
+function delMat(i){if(confirm('삭제?')){D.materials.splice(i,1);save();renderMaterial();}}
+function updMatStatus(i,v){D.materials[i].status=v;save();renderMaterial();}
+function renderMaterial(){
+  const l=document.getElementById('matList');
+  if(!D.materials.length){l.innerHTML='<div class="empty">자료를 추가해주세요</div>';return}
+  l.innerHTML=D.materials.map((m,i)=>{
+    const sc={'예정':'navy','진행중':'olive','완강':'violet'}[m.status];
+    return `<div class="list-item">
+      <span class="tag tag-olive">${m.subject}</span>
+      <div class="list-text"><strong>${m.name}</strong> <span style="color:var(--ink-soft);font-size:11px">· ${m.type}</span></div>
+      <select onchange="updMatStatus(${i},this.value)" style="width:90px;padding:4px;font-size:11px">
+        ${['예정','진행중','완강'].map(s=>`<option ${s===m.status?'selected':''}>${s}</option>`).join('')}
+      </select>
+      <span class="tag tag-${sc}">${m.status}</span>
+      <span class="x-btn no-print" onclick="delMat(${i})">✕</span>
+    </div>`;
+  }).join('');
+}
+
+// ━━━━━━━ PERFORMANCE ━━━━━━━
+function addPerf(){
+  const p={subject:document.getElementById('perfSubj').value,topic:document.getElementById('perfTopic').value,due:document.getElementById('perfDue').value,done:false};
+  if(!p.topic||!p.due)return;
+  D.perf.push(p);save();renderPerf();
+  document.getElementById('perfSubj').value='';document.getElementById('perfTopic').value='';document.getElementById('perfDue').value='';
+}
+function tglPerf(i){D.perf[i].done=!D.perf[i].done;save();renderPerf();}
+function delPerf(i){if(confirm('삭제?')){D.perf.splice(i,1);save();renderPerf();}}
+function renderPerf(){
+  const l=document.getElementById('perfList');
+  if(!D.perf.length){l.innerHTML='<div class="empty">수행평가를 추가해주세요</div>';return}
+  const sorted=[...D.perf].map((p,i)=>({...p,i})).sort((a,b)=>new Date(a.due)-new Date(b.due));
+  l.innerHTML=sorted.map(p=>{
+    const diff=Math.ceil((new Date(p.due)-new Date().setHours(0,0,0,0))/(1000*60*60*24));
+    const urgent=diff<=3&&!p.done?'#a85555':diff<=7?'var(--olive-deep)':'var(--ink-soft)';
+    return `<div class="list-item ${p.done?'done':''}">
+      <div class="checkbox ${p.done?'checked':''}" onclick="tglPerf(${p.i})"></div>
+      <span class="tag tag-violet">${p.subject||'—'}</span>
+      <div class="list-text">${p.topic}</div>
+      <div style="font-family:var(--mono);font-size:11px;color:${urgent};font-weight:500">${p.due} · D${diff>=0?'−'+diff:'+'+Math.abs(diff)}</div>
+      <span class="x-btn no-print" onclick="delPerf(${p.i})">✕</span>
+    </div>`;
+  }).join('');
+}
+
+// ━━━━━━━ EXAM STRATEGY ━━━━━━━
+function addExamStrategy(){
+  const e={subj:document.getElementById('esSubj').value,note:document.getElementById('esNote').value};
+  if(!e.note)return;
+  D.examStrategy.push(e);save();renderExamStrategy();
+  document.getElementById('esSubj').value='';document.getElementById('esNote').value='';
+}
+function delES(i){if(confirm('삭제?')){D.examStrategy.splice(i,1);save();renderExamStrategy();}}
+function renderExamStrategy(){
+  const l=document.getElementById('esList');
+  if(!D.examStrategy.length){l.innerHTML=''}
+  else l.innerHTML=D.examStrategy.map((e,i)=>`<div style="padding:12px 0;border-bottom:1px solid var(--line-soft)">
+    <div style="margin-bottom:6px"><span class="tag tag-olive">${e.subj||'전체'}</span></div>
+    <div style="white-space:pre-wrap;font-size:13px">${e.note}</div>
+    <button class="btn btn-danger btn-sm no-print" onclick="delES(${i})" style="margin-top:6px">삭제</button>
+  </div>`).join('');
+}
+
+// ━━━━━━━ EBBINGHAUS ━━━━━━━
+function addEbbing(){
+  const e={subject:document.getElementById('ebSubj').value,content:document.getElementById('ebContent').value,date:document.getElementById('ebDate').value,checks:[false,false,false,false]};
+  if(!e.content||!e.date)return;
+  D.ebbing.push(e);save();renderEbbing();
+  ['ebSubj','ebContent','ebDate'].forEach(id=>document.getElementById(id).value='');
+}
+function delEb(i){if(confirm('삭제?')){D.ebbing.splice(i,1);save();renderEbbing();}}
+function tglEbCheck(i,j){D.ebbing[i].checks[j]=!D.ebbing[i].checks[j];save();renderEbbing();}
+function renderEbbing(){
+  const today=new Date().setHours(0,0,0,0);
+  const intervals=[1,3,7,14];
+  // today list
+  const tt=document.getElementById('ebToday');
+  const todayItems=[];
+  D.ebbing.forEach((e,i)=>{
+    const d=new Date(e.date).setHours(0,0,0,0);
+    intervals.forEach((iv,j)=>{
+      const target=d+iv*86400000;
+      if(target===today&&!e.checks[j])todayItems.push({...e,i,interval:iv,j});
+    });
+  });
+  if(!todayItems.length){tt.innerHTML='<div class="empty">오늘 복습할 항목이 없습니다</div>'}
+  else tt.innerHTML=todayItems.map(it=>`<div class="list-item">
+    <div class="checkbox" onclick="tglEbCheck(${it.i},${it.j})"></div>
+    <span class="tag tag-violet">D+${it.interval}</span>
+    <div class="list-text"><strong>${it.subject}</strong> · ${it.content}</div>
+  </div>`).join('');
+  // full list
+  const tb=document.getElementById('ebBody');
+  if(!D.ebbing.length){tb.innerHTML='<tr><td colspan="7"><div class="empty">학습 내용을 등록해주세요</div></td></tr>'}
+  else tb.innerHTML=D.ebbing.map((e,i)=>{
+    const d=new Date(e.date).setHours(0,0,0,0);
+    return `<tr><td><strong>${e.subject}</strong><br><span style="font-size:11px;color:var(--ink-soft)">${e.content}</span></td>
+    <td>${e.date}</td>`+intervals.map((iv,j)=>{
+      const target=d+iv*86400000;
+      const due=target<=today;
+      const checked=e.checks[j];
+      return `<td><div class="checkbox ${checked?'checked':''}" onclick="tglEbCheck(${i},${j})" style="display:inline-block;${due&&!checked?'box-shadow:0 0 0 2px var(--rose)':''}"></div></td>`;
+    }).join('')+`<td><span class="x-btn no-print" onclick="delEb(${i})">✕</span></td></tr>`;
+  }).join('');
+}
+
+// ━━━━━━━ REFLECT ━━━━━━━
+function addReflect(){
+  const r={week:document.getElementById('rfWeek').value,good:document.getElementById('rfGood').value,bad:document.getElementById('rfBad').value,plan:document.getElementById('rfPlan').value,date:new Date().toISOString().slice(0,10)};
+  if(!r.week)return;
+  D.reflect.push(r);save();renderReflect();
+  ['rfWeek','rfGood','rfBad','rfPlan'].forEach(id=>document.getElementById(id).value='');
+}
+function delRf(i){if(confirm('삭제?')){D.reflect.splice(i,1);save();renderReflect();}}
+function renderReflect(){
+  const l=document.getElementById('rfList');
+  if(!D.reflect.length){l.innerHTML='<div class="empty">회고를 작성해주세요</div>';return}
+  l.innerHTML=[...D.reflect].reverse().map((r,i)=>{
+    const idx=D.reflect.length-1-i;
+    return `<details><summary><strong>${r.week}</strong> <span class="list-meta">${r.date}</span></summary><div class="detail-body">
+      <div style="margin-bottom:10px"><strong style="color:var(--olive-deep)">✓ 잘된 점</strong><br>${(r.good||'—').replace(/\n/g,'<br>')}</div>
+      <div style="margin-bottom:10px"><strong style="color:#a85555">✕ 아쉬운 점</strong><br>${(r.bad||'—').replace(/\n/g,'<br>')}</div>
+      <div style="margin-bottom:10px"><strong style="color:var(--violet-deep)">→ 개선 계획</strong><br>${(r.plan||'—').replace(/\n/g,'<br>')}</div>
+      <button class="btn btn-danger btn-sm no-print" onclick="delRf(${idx})">삭제</button>
+    </div></details>`;
+  }).join('');
+}
+
+// ━━━━━━━ IMPORT/EXPORT ━━━━━━━
+function exportData(){
+  const blob=new Blob([JSON.stringify(D,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='study-hub-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+}
+function importData(){
+  const inp=document.createElement('input');inp.type='file';inp.accept='.json';
+  inp.onchange=e=>{
+    const f=e.target.files[0];if(!f)return;
+    const r=new FileReader();r.onload=ev=>{
+      try{D=JSON.parse(ev.target.result);save();location.reload();}
+      catch{alert('잘못된 파일')}
+    };r.readAsText(f);
+  };inp.click();
+}
+
+// ━━━━━━━ INIT ━━━━━━━
+function init(){
+  renderDday();renderPlanner();renderTodo();renderTimer();
+  renderMock();renderNaesin();renderProgress();renderWeak();
+  renderMathWrong();renderMathConcept();renderStrategy();renderCondition();renderFastTech();
+  renderCalcNotes();renderMaterial();renderPerf();renderExamStrategy();renderEbbing();renderReflect();
+  renderDash();
+  document.getElementById('mockDate').value=new Date().toISOString().slice(0,10);
+  document.getElementById('ebDate').value=new Date().toISOString().slice(0,10);
+  document.getElementById('ddayDate').value=new Date().toISOString().slice(0,10);
+  document.getElementById('perfDue').value=new Date().toISOString().slice(0,10);
+  updTimerDisplay();
+}
+init();
+
+// ━━━━━━━ SERVICE WORKER ━━━━━━━
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('sw.js').catch(e=>console.log('SW register failed:',e));
+  });
+}
+
+// ━━━━━━━ INSTALL PROMPT ━━━━━━━
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredPrompt=e;
+  // 사이드바에 설치 버튼 표시
+  const ib=document.getElementById('installBtn');
+  if(ib)ib.style.display='flex';
+});
+function installApp(){
+  if(!deferredPrompt)return alert('이미 설치되었거나 브라우저가 설치를 지원하지 않습니다.\n\niOS Safari: 공유 → 홈 화면에 추가\nAndroid Chrome: 메뉴 → 홈 화면에 추가');
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(()=>{deferredPrompt=null;document.getElementById('installBtn').style.display='none'});
+}
+window.addEventListener('appinstalled',()=>{deferredPrompt=null;const ib=document.getElementById('installBtn');if(ib)ib.style.display='none'});
+</script>
+</body>
+</html>
