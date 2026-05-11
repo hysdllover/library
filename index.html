@@ -57,14 +57,47 @@
 html,body{font-family:var(--sans);background:var(--paper);color:var(--ink);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
 
 /* ── LAYOUT ───────────────────────────── */
-.app{display:grid;grid-template-columns:var(--sidebar-w) 1fr;min-height:100vh;position:relative}
+.app{position:relative;min-height:100vh}
+
+/* ── TOGGLE BUTTON ──────────────────── */
+.menu-toggle{
+  position:fixed;top:16px;left:16px;z-index:200;
+  width:44px;height:44px;border-radius:8px;
+  background:var(--white);border:1px solid var(--line);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 8px rgba(60,60,40,.08);
+  transition:all .2s ease;
+}
+.menu-toggle:hover{background:var(--olive-mist);border-color:var(--olive-soft)}
+.menu-toggle .bars{
+  width:18px;height:14px;position:relative;
+}
+.menu-toggle .bars span{
+  position:absolute;left:0;right:0;height:2px;background:var(--olive-deep);
+  border-radius:1px;transition:all .25s ease;
+}
+.menu-toggle .bars span:nth-child(1){top:0}
+.menu-toggle .bars span:nth-child(2){top:6px}
+.menu-toggle .bars span:nth-child(3){top:12px}
+body.sidebar-open .menu-toggle .bars span:nth-child(1){top:6px;transform:rotate(45deg)}
+body.sidebar-open .menu-toggle .bars span:nth-child(2){opacity:0}
+body.sidebar-open .menu-toggle .bars span:nth-child(3){top:6px;transform:rotate(-45deg)}
+
+/* ── OVERLAY (mobile) ─────────────── */
+.sb-overlay{
+  position:fixed;inset:0;background:rgba(40,40,30,.35);z-index:90;
+  opacity:0;pointer-events:none;transition:opacity .25s ease;
+}
+body.sidebar-open .sb-overlay{opacity:1;pointer-events:auto}
 
 /* ── RESIZER ─────────────────────────── */
 .resizer{
   position:fixed;top:0;left:var(--sidebar-w);width:6px;height:100vh;
-  cursor:ew-resize;z-index:100;background:transparent;
-  transition:background .15s;
+  cursor:ew-resize;z-index:110;background:transparent;
+  transition:background .15s,opacity .25s,left .3s ease;
+  opacity:0;pointer-events:none;
 }
+body.sidebar-open .resizer{opacity:1;pointer-events:auto}
 .resizer:hover,.resizer.dragging{background:var(--olive-soft)}
 .resizer::after{
   content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
@@ -78,8 +111,16 @@ body.resizing *{user-select:none}
 .sidebar{
   background:var(--olive-mist);
   border-right:1px solid var(--line);
-  padding:28px 0;
-  position:sticky;top:0;height:100vh;overflow-y:auto;
+  padding:72px 0 28px;
+  position:fixed;top:0;left:0;width:var(--sidebar-w);height:100vh;
+  overflow-y:auto;z-index:100;
+  transform:translateX(-100%);
+  transition:transform .3s ease;
+  box-shadow:0 0 20px rgba(60,60,40,0);
+}
+body.sidebar-open .sidebar{
+  transform:translateX(0);
+  box-shadow:4px 0 20px rgba(60,60,40,.08);
 }
 .brand{padding:0 24px 24px;border-bottom:1px solid var(--line-soft);margin-bottom:20px}
 .brand-mark{font-family:var(--serif);font-size:24px;font-weight:600;color:var(--olive-deep);letter-spacing:.02em;line-height:1}
@@ -101,7 +142,8 @@ body.resizing *{user-select:none}
 .nav-item.active .ic{opacity:1}
 
 /* ── MAIN ────────────────────────────── */
-.main{padding:36px 48px 60px;min-width:0}
+.main{padding:72px 32px 60px;min-width:0}
+@media(min-width:1100px){.main{padding:72px 60px 60px}}
 .page{display:none;animation:fade .3s ease}
 .page.active{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
@@ -162,6 +204,31 @@ label{display:block;font-size:11px;letter-spacing:.05em;color:var(--ink-soft);ma
 .btn-danger{background:transparent;color:#a85555;border:1px solid var(--line)}
 .btn-danger:hover{background:#fde}
 .btn-sm{padding:5px 10px;font-size:11px}
+
+/* ── FORM ROWS (반응형) ─────────── */
+.form-row{
+  display:grid;gap:10px;align-items:end;
+}
+.form-row.cols-2{grid-template-columns:1fr 1fr}
+.form-row.cols-3{grid-template-columns:1fr 1fr 1fr}
+.form-row.cols-4{grid-template-columns:1fr 1fr 1fr 1fr auto}
+.form-row.cols-5{grid-template-columns:1fr 1fr 1fr 1fr 1fr auto}
+.form-row.cols-6{grid-template-columns:1fr 1fr 1fr 1fr 1fr 1fr auto}
+.form-row.cols-7{grid-template-columns:1fr 1fr 1fr 1fr 1fr 1fr 1fr auto}
+.form-row .btn{align-self:end;white-space:nowrap}
+
+@media(max-width:1200px){
+  .form-row.cols-7{grid-template-columns:repeat(4,1fr);}
+  .form-row.cols-7 .btn,.form-row.cols-6 .btn,.form-row.cols-5 .btn{grid-column:1/-1;justify-self:start}
+}
+@media(max-width:900px){
+  .form-row.cols-3,.form-row.cols-4,.form-row.cols-5,.form-row.cols-6,.form-row.cols-7{grid-template-columns:1fr 1fr}
+  .form-row.cols-4 .btn,.form-row.cols-3 .btn{grid-column:1/-1;justify-self:start}
+}
+@media(max-width:560px){
+  .form-row{grid-template-columns:1fr!important}
+  .form-row .btn{grid-column:1!important;width:100%;justify-content:center}
+}
 
 /* ── DASHBOARD ─────────────────────── */
 .stat{
@@ -305,8 +372,8 @@ details[open] summary::after{content:'−'}
 
 /* ── PRINT ───────────────────────── */
 @media print{
-  .sidebar,.resizer,.no-print,.btn,.x-btn,.timer-controls{display:none!important}
-  .app{grid-template-columns:1fr}
+  .sidebar,.resizer,.menu-toggle,.sb-overlay,.no-print,.btn,.x-btn,.timer-controls{display:none!important}
+  .main{padding:0!important}
   .main{padding:0;max-width:none}
   .page{display:block!important;page-break-after:always}
   .card{box-shadow:none;border:1px solid #bbb;break-inside:avoid;margin-bottom:14px}
@@ -323,6 +390,12 @@ details[open] summary::after{content:'−'}
 <body>
 
 <div class="app">
+  <!-- ━━━━━━ TOGGLE BUTTON ━━━━━━ -->
+  <button class="menu-toggle no-print" id="menuToggle" aria-label="메뉴 열기/닫기" title="메뉴">
+    <div class="bars"><span></span><span></span><span></span></div>
+  </button>
+  <!-- ━━━━━━ OVERLAY ━━━━━━ -->
+  <div class="sb-overlay" id="sbOverlay"></div>
   <div class="resizer" id="resizer" title="드래그로 사이드바 너비 조절"></div>
   <!-- ━━━━━━ SIDEBAR ━━━━━━ -->
   <aside class="sidebar">
@@ -445,7 +518,7 @@ details[open] summary::after{content:'−'}
 
       <div class="card">
         <div class="card-title">새 D-day 추가</div>
-        <div style="display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end">
+        <div class="form-row cols-3">
           <div><label>일정 이름</label><input type="text" id="ddayName" placeholder="예: 6월 모의평가"></div>
           <div><label>날짜</label><input type="date" id="ddayDate"></div>
           <div><label>분류</label><select id="ddayType"><option value="olive">시험</option><option value="violet">중요일정</option></select></div>
@@ -506,7 +579,7 @@ details[open] summary::after{content:'−'}
       </div>
 
       <div class="card">
-        <div style="display:flex;gap:10px;align-items:end">
+        <div class="form-row cols-4">
           <div style="flex:1"><label>할 일</label><input type="text" id="todoInput" placeholder="예: 수학 기출 30문제" onkeydown="if(event.key==='Enter')addTodo()"></div>
           <div><label>과목</label><select id="todoSubject"><option>국어</option><option>수학</option><option>영어</option><option>탐구1</option><option>탐구2</option><option>기타</option></select></div>
           <div><label>우선도</label><select id="todoPriority"><option value="high">상</option><option value="mid" selected>중</option><option value="low">하</option></select></div>
@@ -572,7 +645,7 @@ details[open] summary::after{content:'−'}
 
       <div class="card">
         <div class="card-title">새 모의고사 기록</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr 1fr 1fr auto;gap:8px;align-items:end">
+        <div class="form-row cols-7">
           <div><label>날짜</label><input type="date" id="mockDate"></div>
           <div><label>회차</label><input type="text" id="mockName" placeholder="6월 평가원"></div>
           <div><label>국어</label><input type="number" id="mockKor" placeholder="원점수"></div>
@@ -599,7 +672,7 @@ details[open] summary::after{content:'−'}
         </div>
         <div class="card">
           <div class="card-title">목표 vs 현재</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px">
+          <div class="form-row cols-3" style="margin-bottom:14px">
             <div><label>국어 목표</label><input type="number" id="goalKor" oninput="saveGoal()"></div>
             <div><label>수학 목표</label><input type="number" id="goalMath" oninput="saveGoal()"></div>
             <div><label>영어 목표</label><input type="number" id="goalEng" oninput="saveGoal()"></div>
@@ -620,7 +693,7 @@ details[open] summary::after{content:'−'}
 
       <div class="card">
         <div class="card-title">새 시험 기록</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr auto;gap:10px;align-items:end">
+        <div class="form-row cols-5">
           <div><label>학기</label><select id="naesinTerm"><option>1학년 1학기</option><option>1학년 2학기</option><option>2학년 1학기</option><option>2학년 2학기</option><option>3학년 1학기</option><option>3학년 2학기</option></select></div>
           <div><label>시험</label><select id="naesinExam"><option>중간</option><option>기말</option></select></div>
           <div><label>과목</label><input type="text" id="naesinSubj" placeholder="국어"></div>
@@ -650,7 +723,7 @@ details[open] summary::after{content:'−'}
 
       <div class="card">
         <div class="card-title">진도 추가</div>
-        <div style="display:grid;grid-template-columns:1fr 2fr 1fr 1fr auto;gap:10px;align-items:end">
+        <div class="form-row cols-4">
           <div><label>과목</label><select id="progSubj"><option>국어</option><option>수학</option><option>영어</option><option>탐구1</option><option>탐구2</option></select></div>
           <div><label>단원·교재명</label><input type="text" id="progName" placeholder="예: 수학Ⅰ 지수로그"></div>
           <div><label>전체 분량</label><input type="number" id="progTotal" placeholder="100"></div>
@@ -676,7 +749,7 @@ details[open] summary::after{content:'−'}
 
       <div class="card">
         <div class="card-title">단원 추가</div>
-        <div style="display:grid;grid-template-columns:1fr 2fr 1fr 1fr auto;gap:10px;align-items:end">
+        <div class="form-row cols-4">
           <div><label>과목</label><select id="weakSubj"><option>국어</option><option>수학</option><option>영어</option><option>탐구1</option><option>탐구2</option></select></div>
           <div><label>세부 단원</label><input type="text" id="weakName" placeholder="예: 미적분 - 치환적분"></div>
           <div><label>정답률 (%)</label><input type="number" id="weakRate" min="0" max="100"></div>
@@ -702,7 +775,7 @@ details[open] summary::after{content:'−'}
 
       <div class="card">
         <div class="card-title">오답 추가</div>
-        <div class="grid-2">
+        <div class="form-row cols-2">
           <div><label>출처·문제번호</label><input type="text" id="mwSource" placeholder="2025 9월 30번"></div>
           <div><label>단원</label><input type="text" id="mwUnit" placeholder="미적분 - 정적분"></div>
         </div>
@@ -739,7 +812,7 @@ details[open] summary::after{content:'−'}
 
       <div class="card">
         <div class="card-title">개념·공식 추가</div>
-        <div class="grid-2">
+        <div class="form-row cols-2">
           <div><label>이름</label><input type="text" id="mcName" placeholder="예: 평균값 정리"></div>
           <div><label>단원</label><input type="text" id="mcUnit" placeholder="미적분"></div>
         </div>
@@ -1039,7 +1112,7 @@ details[open] summary::after{content:'−'}
 
       <div class="card">
         <div class="card-title">자료 추가 <span class="badge">교재·인강·강의</span></div>
-        <div style="display:grid;grid-template-columns:1fr 2fr 1fr 1fr auto;gap:10px;align-items:end">
+        <div class="form-row cols-4">
           <div><label>과목</label><select id="matSubj"><option>국어</option><option>수학</option><option>영어</option><option>탐구1</option><option>탐구2</option></select></div>
           <div><label>제목·자료명</label><input type="text" id="matName" placeholder="예: 시발점 미적분"></div>
           <div><label>분류</label><select id="matType"><option>교재</option><option>인강</option><option>모의고사</option><option>변형문제집</option><option>기타</option></select></div>
@@ -1065,7 +1138,7 @@ details[open] summary::after{content:'−'}
 
       <div class="card">
         <div class="card-title">수행평가 추가</div>
-        <div style="display:grid;grid-template-columns:1fr 2fr 1fr auto;gap:10px;align-items:end">
+        <div class="form-row cols-3">
           <div><label>과목</label><input type="text" id="perfSubj"></div>
           <div><label>주제·과제명</label><input type="text" id="perfTopic" placeholder="예: 사회문화 보고서"></div>
           <div><label>마감일</label><input type="date" id="perfDue"></div>
@@ -1147,7 +1220,7 @@ details[open] summary::after{content:'−'}
 
       <div class="card">
         <div class="card-title">학습 내용 등록 <span class="badge">자동 알림 1·3·7·14일</span></div>
-        <div style="display:grid;grid-template-columns:1fr 2fr 1fr auto;gap:10px;align-items:end">
+        <div class="form-row cols-3">
           <div><label>과목·단원</label><input type="text" id="ebSubj" placeholder="수학 - 극한"></div>
           <div><label>학습 내용</label><input type="text" id="ebContent" placeholder="개념·문제 등"></div>
           <div><label>학습일</label><input type="date" id="ebDate"></div>
@@ -1197,6 +1270,22 @@ details[open] summary::after{content:'−'}
 </div>
 
 <script>
+// ━━━━━━━ SIDEBAR TOGGLE ━━━━━━━
+const mt=document.getElementById('menuToggle');
+const ov=document.getElementById('sbOverlay');
+function toggleSidebar(){document.body.classList.toggle('sidebar-open')}
+function closeSidebar(){document.body.classList.remove('sidebar-open')}
+mt.addEventListener('click',toggleSidebar);
+ov.addEventListener('click',closeSidebar);
+// 네비 클릭 시 모바일에선 자동 닫기
+document.querySelectorAll('.nav-item[data-page]').forEach(n=>{
+  n.addEventListener('click',()=>{
+    if(window.innerWidth<900)closeSidebar();
+  });
+});
+// ESC 키로 닫기
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSidebar()});
+
 // ━━━━━━━ SIDEBAR RESIZER ━━━━━━━
 (function(){
   const savedW=localStorage.getItem('studyHubSidebarW');
